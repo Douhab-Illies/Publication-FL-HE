@@ -1,0 +1,18 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "sessions": 30,
+  "flows": 1993,
+  "benign": 1083,
+  "attack": 910,
+  "episodes": 111,
+  "condition_counts": {
+    "A": 1101,
+    "C": 329,
+    "D": 296,
+    "B": 267
+  }
+}

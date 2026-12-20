@@ -1,0 +1,12 @@
+# Independent IoMT testbed. Generates real captured network traffic with controlled MITM attacks.
+#   docker compose run --rm testbed              # full run (10 sessions x 60s), writes testbed/data/
+#   docker compose run --rm testbed --smoke      # quick pipeline check
+# CAP_NET_RAW lets the scapy sniffer open an AF_PACKET socket on loopback. No external network is used.
+services:
+  testbed:
+    build: .
+    cap_add:
+      - NET_RAW
+    volumes:
+      - ./data:/data
+    command: ["--sessions", "10", "--duration", "60", "--seed", "42", "--out", "/data"]

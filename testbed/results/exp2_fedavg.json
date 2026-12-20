@@ -1,0 +1,5 @@
+{
+  "centralised_roc_auc": 0.844,
+  "fedavg_roc_auc": 0.823,
+  "n_clients": 30
+}

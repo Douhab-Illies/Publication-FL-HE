@@ -1,0 +1,6 @@
+# Raw captures and intermediate per-packet files are large and fully regenerable via reproduce.sh.
+# The extracted flow datasets (testbed_flows.csv) and results/ ARE versioned for direct reproduction.
+*.pcap
+data*/packets.csv
+data*/ground_truth.csv
+__pycache__/
