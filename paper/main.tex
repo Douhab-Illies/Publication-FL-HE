@@ -159,7 +159,7 @@ discrimination~\cite{judith2023iomt}; a recent counterfactual benchmark isolates
 attacks precisely to curb these shortcuts~\cite{secalarmbench2026}. Broader IoMT benchmarks such as
 CICIoMT2024~\cite{ciciomt2024} and IoMT-TrafficData~\cite{iomttrafficdata2023} span many protocols and attack families
 but target availability threats and carry no patient biometrics, so they cannot exhibit the stealthy MITM-spoofing case;
-we use both as controls (Tables~\ref{tab:generalize} and~\ref{tab:ciciomt}). Beyond removing the leaking columns, we
+we use both as controls (Section~\ref{sec:experiments}). Beyond removing the leaking columns, we
 quantify how the split kind alone reorders the models.
 
 \subsection{Positioning}
@@ -224,7 +224,7 @@ $\delta=\max|\varepsilon|$, and rounding the decrypted result back to the grid r
 \delta < \Delta/2 = 2^{-(b+1)}.
 \end{equation}
 Thus the encrypted model is bit-identical to the plaintext one while the grid is coarser than twice the CKKS noise; too
-fine a grid (too large a $b$) breaks it. We measure $\delta$ and the break point in Section~\ref{sec:c9} and show $b{=}20$
+fine a grid (too large a $b$) breaks it. We measure $\delta$ and the break point in Section~\ref{sec:robust} and show $b{=}20$
 satisfies~\eqref{eq:repro} with a wide margin. We stress that this is a numerical-reproducibility device, \emph{not} a
 defence against IND-CPA-D attacks~\cite{li2021indcpad}.
 
@@ -282,8 +282,8 @@ With both columns removed, the split kind still decides the headline (Table~\ref
 episode split the MLP loses 0.19 ROC-AUC, whereas the histogram-based random forest loses only 0.01. Robustness to
 evaluation leakage, like robustness to encryption noise and client skew, tracks the aggregation mechanism rather than
 model convexity. As a control, on two further real IoMT networks---IoMT-TrafficData~\cite{iomttrafficdata2023} (eight
-attack families, Table~\ref{tab:generalize}) and CICIoMT2024~\cite{ciciomt2024} (five families, Table~\ref{tab:ciciomt})
----every network-layer attack is caught from flow features alone: all families reach ROC-AUC $\geq 0.96$, with recall at
+attack families) and CICIoMT2024~\cite{ciciomt2024} (five families)---every network-layer attack is caught from flow
+features alone (per-attack tables in the repository): all families reach ROC-AUC $\geq 0.96$, with recall at
 the default threshold $\geq 0.93$ on IoMT-TrafficData and $\geq 0.80$ on CICIoMT2024 (where ARP spoofing is the hardest at
 the default threshold yet still ranks near-perfectly, AUC 0.97--0.99). None resembles WUSTL's stealthy MITM spoofing (base
 ROC-AUC 0.59--0.74), confirming it is a genuinely distinct, harder case for flow-based detection.
@@ -300,22 +300,6 @@ ROC-AUC 0.59--0.74), confirming it is a genuinely distinct, harder case for flow
 \caption{C3: ROC-AUC by split kind, leaking columns removed. $\Delta$ is the random$\to$episode drop.}
 \label{tab:inflation}
 \input{tables/c3_inflation}
-\end{table}
-
-\begin{table}[!t]
-\centering
-\caption{C3 (control): per-attack difficulty on IoMT-TrafficData (federated MLP), eight attack families. No stealthy
-MITM equivalent exists; all attacks are easy at flow level.}
-\label{tab:generalize}
-\resizebox{\columnwidth}{!}{\input{tables/c3_generalize}}
-\end{table}
-
-\begin{table}[!t]
-\centering
-\caption{C3 (control): per-attack difficulty on CICIoMT2024 (federated MLP), coarse attack families. Every family ranks
-near-perfectly (AUC $\geq 0.97$); ARP spoofing is hardest at the default threshold but still clearly separable.}
-\label{tab:ciciomt}
-\resizebox{\columnwidth}{!}{\input{tables/c3_generalize_ciciomt}}
 \end{table}
 
 \subsection{C4: reproducible encrypted aggregation}
@@ -338,11 +322,10 @@ for significance, all on the five-fold leakage-free split.
 
 \textbf{Window size.} Table~\ref{tab:window} sweeps the rolling-window length. The spoofing signal appears already at a
 three-flow window, peaks at ten flows for all three federated models (the value used throughout), and then degrades for
-longer windows, as a long window averages the burst that betrays a spoofing episode back into the background
-(Fig.~\ref{fig:window}). Recall at a
+longer windows, as a long window averages the burst that betrays a spoofing episode back into the background. Recall at a
 1\% false-positive budget follows the same curve, peaking at the ten-flow window (0.42, 0.27 and 0.32 for LR, RF and
 MLP). This justifies the window of ten; a nested cross-validation confirms the choice without bias
-(Section~\ref{sec:c7}).
+(Section~\ref{sec:robust}).
 
 \begin{table}[!t]
 \centering
@@ -351,13 +334,6 @@ MLP). This justifies the window of ten; a nested cross-validation confirms the c
 \resizebox{\columnwidth}{!}{\input{tables/c5_window}}
 \end{table}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.82\columnwidth]{../results/contributions/c5_window_curve}
-\caption{Spoofing ROC-AUC vs.\ temporal-window length (0 = base features). The gain rises sharply from a three-flow
-window, peaks at ten, and decays as longer windows average away the burst.}
-\label{fig:window}
-\end{figure}
 
 \textbf{Feature groups.} Table~\ref{tab:groups} separates the network flow features, the eight patient biometrics, and
 the temporal block. Two findings stand out. First, the biometrics alone are near chance for spoofing (ROC-AUC
@@ -377,122 +353,66 @@ biometrics do not.}
 \resizebox{\columnwidth}{!}{\input{tables/c5_groups}}
 \end{table}
 
-\textbf{Significance.} Table~\ref{tab:sig} reports the enriched-minus-base improvement in spoofing ROC-AUC, paired across
-the five folds. The gain is 0.17--0.29 ROC-AUC with 95\% confidence intervals well clear of zero, and a paired
-$t$-test gives $p\!\leq\!10^{-3}$ for every model. At five folds the Wilcoxon signed-rank test is floored at its smallest
+\textbf{Significance.} The enriched-minus-base improvement in spoofing ROC-AUC, paired across the five folds, is
+0.17--0.29 with 95\% confidence intervals well clear of zero, and a paired $t$-test gives $p\!\leq\!10^{-3}$ for every
+model (per-fold table in the repository). At five folds the Wilcoxon signed-rank test is floored at its smallest
 attainable value $p=0.0625$ (all five differences share the same sign); repeating the experiment over five seeds lifts it
-off that floor to $p=6\times10^{-8}$ (Section~\ref{sec:c10}), confirming the improvement is consistent rather than a
+off that floor to $p=6\times10^{-8}$ (Section~\ref{sec:robust}), confirming the improvement is consistent rather than a
 fold-selection artefact.
-
-\begin{table}[!t]
-\centering
-\caption{Enriched vs.\ base spoofing ROC-AUC, paired over the five leakage-free folds.}
-\label{tab:sig}
-\resizebox{\columnwidth}{!}{\input{tables/c5_sig}}
-\end{table}
 
 \textbf{Do sequence models do better?} If the gain is really temporal information rather than feature engineering, a
 network that learns temporal dependencies directly should match it. We train four centralized sequence
 models---GRU, LSTM, a 1-D CNN, and a dilated-causal TCN---on the raw standardized flow features over the same ten-flow
 window and the same leakage-free folds, and compare them with a strong tabular ensemble (XGBoost) and our own models, both
-on the hand-made causal statistics (Table~\ref{tab:baselines}). To be fair to the competitors, each sequence model's
+on the hand-made causal statistics (full table in the repository). To be fair to the competitors, each sequence model's
 capacity and learning rate are tuned per fold on an inner validation split (never the test set). The result is
 unambiguous: even after that search the sequence models reach only 0.65--0.72 spoofing ROC-AUC, whereas an 82-parameter
 linear model on the causal statistics reaches 0.932---matched by XGBoost on the same features. At this data scale the
-engineered statistics expose the signal that end-to-end sequence models fail to extract from raw windows, at orders of
-magnitude fewer parameters and comparable or lower training time. Representation, not architecture, is what breaks the
-ceiling.
-
-\begin{table}[!t]
-\centering
-\caption{Deep sequence models on raw windows vs.\ cheap causal statistics (five-fold mean). Params counts network or
-linear weights; for XGBoost it is the number of trees.}
-\label{tab:baselines}
-\resizebox{\columnwidth}{!}{\input{tables/c5_baselines}}
-\end{table}
+engineered statistics expose a signal that end-to-end sequence models fail to extract from raw windows, at orders of
+magnitude fewer parameters: representation, not architecture, breaks the ceiling.
 
 \subsection{Operational considerations}\label{sec:c6}
-Three checks address how the method would behave in practice.
-
 \textbf{Heterogeneity on every fold.} Repeating the enriched run under severe non-IID label skew ($\alpha{=}0.5$) across
 all five leakage-free folds leaves spoofing ROC-AUC essentially unchanged: Fed.\ LR moves from
 $0.932{\pm}0.017$ (IID) to $0.929{\pm}0.015$, and Fed.\ MLP from $0.861{\pm}0.053$ to $0.852{\pm}0.060$. The gain is not
 an artefact of a convenient client partition.
 
-\textbf{Thresholds chosen honestly.} Table~\ref{tab:threshold} selects each model's decision threshold on a validation
-split carved from the training episodes---never on the test set---by maximizing validation $F_1$. The tuned threshold
-raises test precision from about 0.61 to 0.85 and $F_1$ by 4--6 points over the default 0.5, confirming that threshold
-choice is a real, deployable lever and that our other numbers at 0.5 are conservative.
-
-\begin{table}[!t]
-\centering
-\caption{Default vs.\ validation-tuned decision threshold (five-fold mean test metrics; threshold in parentheses).}
-\label{tab:threshold}
-\resizebox{\columnwidth}{!}{\input{tables/c6_threshold}}
-\end{table}
+\textbf{Thresholds chosen honestly.} Selecting each model's decision threshold on a validation split carved from the
+training episodes---never on the test set---by maximizing validation $F_1$ raises test precision from about 0.61 to 0.85
+and $F_1$ by 4--6 points over the default 0.5 (full table in the repository), confirming that threshold choice is a real,
+deployable lever and that our other numbers at 0.5 are conservative.
 
 \textbf{Detection latency.} Per-flow recall understates operational detection, because a spoofing attack is an
 \emph{episode} of many flows and only one needs to raise an alarm. Measuring, within each of the 46 spoofing episodes in
 the leakage-free test folds (median length 24 flows), how many flows pass before the enriched Fed.\ MLP first fires at a
 1\% false-positive budget: 98\% of episodes (45 of 46) are detected, and the first alarm arrives after a median of one
-flow. So while a strict per-flow budget misses most individual spoofing flows (Section~\ref{sec:experiments}, C2), at the
-episode level most attacks (45 of 46) raise an alarm within a median of one flow. This measures detection latency only:
-we did not measure a matching per-episode false-alarm rate (how often a benign episode raises an alarm), so it speaks to
-how quickly detected attacks surface, not to episode-level precision (see Threats to validity).
+flow. So although a strict per-flow budget misses most individual spoofing flows (Section~\ref{sec:experiments}, C2), at
+the episode level almost every attack surfaces, and quickly. This is detection latency only: we did not measure a
+per-episode false-alarm rate, so it speaks to how fast detected attacks surface, not to episode-level precision (see
+Threats to validity).
 
-\subsection{Nested cross-validation}\label{sec:c7}
-To rule out hyper-parameter selection bias, we re-select the temporal window ($\in\{3,5,10,20,50\}$) and the decision
-threshold on three inner episode-folds of each outer-train set, and report only on the untouched outer test
-(Table~\ref{tab:nested}). Window 10 is chosen in every one of the five folds for all three models, and the bias-free
-nested estimate equals the fixed-window result---so the earlier choice was not an optimistic fit to the reported folds.
+\subsection{Robustness and cost}\label{sec:robust}
+Three further checks confirm the gain is not an artefact of tuning, pooling or encryption noise; their full tables are in
+the repository. \emph{Nested selection}: re-selecting the temporal window ($\in\{3,5,10,20,50\}$) and threshold on three
+inner episode-folds picks window 10 in all five folds for every model, and the bias-free estimate equals the fixed-window
+result, so the earlier choice was not an optimistic fit. \emph{Decentralized preprocessing}: the scaler and class weights
+are additive sums of per-client sufficient statistics, reconstructed \emph{exactly} without pooling and riding the same
+CKKS aggregation as the model updates; only the random-forest split thresholds are approximated (per-client quantiles
+averaged at the server), at no measurable cost---so no step pools raw client samples. \emph{CKKS reproducibility}:
+sweeping the fixed-point precision $b$ on a realistic $K{=}5$-client update, the measured noise is
+$\delta\approx2\times10^{-8}$ and the predictor of Eq.~\eqref{eq:repro} matches the observed bit-identity on every row,
+holding to $b{=}24$ and breaking at $b{=}26$, so the configured $b{=}20$ sits a $\approx24\times$ margin inside the safe
+region.
 
-\begin{table}[!t]
-\centering
-\caption{Nested cross-validation. Window and threshold are selected on inner folds; metrics are on the outer test only
-(five-fold mean). ``Window'' is the value chosen (identical across folds).}
-\label{tab:nested}
-\resizebox{\columnwidth}{!}{\input{tables/c7_nested}}
-\end{table}
-
-\subsection{Decentralized preprocessing}\label{sec:decentralized}
-A fair criticism of the pipeline is that the feature scaler, class weights and random-forest split thresholds were fitted
-on the pooled training data. The first two are additive sums of per-client sufficient statistics (sum, sum of squares and
-count for the scaler; class counts for the weights), so they are reconstructed \emph{exactly} without pooling raw data and
-ride the same additive CKKS aggregation as the model updates. Only the RF split thresholds need an approximation---each
-client quantiles its own rows and the server averages the quantile values. Table~\ref{tab:decentralized} shows the scaler
-and weights match the pooled values to floating-point error and that the federated RF thresholds cost nothing measurable.
-No preprocessing step pools raw client samples.
-
-\begin{table}[!t]
-\centering
-\caption{Preprocessing without pooling raw client data (five-fold).}
-\label{tab:decentralized}
-\resizebox{\columnwidth}{!}{\input{tables/c8_decentralized}}
-\end{table}
-
-\subsection{CKKS reproducibility condition}\label{sec:c9}
-Equation~\eqref{eq:repro} predicts bit-identical encrypted aggregation exactly while $\delta<2^{-(b+1)}$. Sweeping $b$ on
-a realistic update over $K{=}5$ clients (Table~\ref{tab:repro}), the measured CKKS noise is $\delta\approx2\times10^{-8}$
-and roughly constant, and the theoretical predictor matches the observed bit-identity on \emph{every} row: reproducibility
-holds up to $b{=}24$ and breaks at $b{=}26$, exactly where the half-step falls below the noise. The configured $b{=}20$
-sits well inside the safe region (a $\approx24\times$ margin) while preserving about six decimal digits of model precision.
-
-\begin{table}[!t]
-\centering
-\caption{Grid-rounded CKKS aggregation is bit-identical to plaintext iff the noise is below half the grid step
-($\delta<\Delta/2$). The predictor matches the observation throughout.}
-\label{tab:repro}
-\resizebox{\columnwidth}{!}{\input{tables/c9_repro}}
-\end{table}
-
-\subsection{Multi-seed robustness}\label{sec:c10}
-Repeating the enriched-vs-base comparison over five random seeds---so the fold assignment, the client partition and the
-FedAvg initialization all change---gives 25 paired measurements per model (Table~\ref{tab:multiseed}). The enriched gain
-is stable across seeds and every 95\% confidence interval is well clear of zero. Because the 25 measurements are not
-independent---the folds reuse overlapping training data---a naive paired $t$-test understates the variance, so we report
-the Nadeau--Bengio corrected resampled $t$-test with the standard $k$-fold correction factor $\rho=1/(k{-}1)$; it gives
-$p\!\leq\!10^{-9}$ for all three models. The distribution-free Wilcoxon signed-rank test returns $p=6\times10^{-8}$, off
-the five-fold floor of the single-seed table; we treat it as an indicative check given the same non-independence.
+The enriched gain is stable across five random seeds---fold assignment, client partition and FedAvg initialization all
+change---giving 25 paired measurements per model (Table~\ref{tab:multiseed}); every 95\% confidence interval is well clear
+of zero. As the 25 measurements are not independent (folds reuse overlapping training data), we report the Nadeau--Bengio
+corrected resampled $t$-test with the standard factor $\rho=1/(k{-}1)$, giving $p\!\leq\!10^{-9}$ for all three models
+(Wilcoxon $p=6\times10^{-8}$, indicative given the same non-independence). On cost (Table~\ref{tab:opcost}), feature
+extraction is $3.2\,\mu$s/flow and inference negligible ($\leq0.11\,\mu$s/flow); encryption dominates (8--18\,ms/round,
+decryption under 2\,ms), and the 82-parameter LR fills little of a CKKS ciphertext, so its communication is far less
+efficient (payload inflation $505\times$) than the larger MLP's ($11.3\times$)---under encryption a very small model is
+not automatically the cheapest to federate.
 
 \begin{table}[!t]
 \centering
@@ -502,13 +422,6 @@ $p$ (W) the Wilcoxon signed-rank test (indicative, see text).}
 \label{tab:multiseed}
 \resizebox{\columnwidth}{!}{\input{tables/c10_multiseed}}
 \end{table}
-
-\subsection{Operational cost}\label{sec:opcost}
-Single-threaded, over 25 FedAvg rounds and five clients, feature extraction costs $3.2\,\mu$s per flow and inference is
-negligible ($\leq0.11\,\mu$s/flow); the models are tiny in memory (Table~\ref{tab:opcost}). Encryption dominates the
-per-round cost (8--18\,ms, decryption under 2\,ms). A side effect worth stating plainly: the 82-parameter LR fills little
-of a CKKS ciphertext, so its communication is far less efficient (payload inflation $505\times$) than the larger MLP's
-($11.3\times$)---under encryption, a very small model is not automatically the cheapest to federate.
 
 \begin{table}[!t]
 \centering
@@ -556,7 +469,7 @@ a single-session dataset, a random split and a few leaking columns can move the 
 
 \textbf{Threats to validity and limitations.} Several points bound our claims and we state them plainly.
 \emph{(i) Partial privacy.} Clients are simulated on one machine. The preprocessing is now decentralized
-(Section~\ref{sec:decentralized}): the scaler
+(Section~\ref{sec:robust}): the scaler
 and class weights are reconstructed exactly from per-client sufficient statistics and the RF thresholds from averaged
 per-client quantiles, so no step pools raw data. Full end-to-end privacy would still require these aggregations themselves
 to run under encryption, and we do not claim CKKS gives IND-CPA-D security---so the pipeline reduces, but does not

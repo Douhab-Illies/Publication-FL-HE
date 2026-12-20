@@ -173,7 +173,7 @@ contrefactuel récent isole précisément les attaques d'intégrité pour brider
 bancs IoMT plus larges tels que CICIoMT2024~\cite{ciciomt2024} et IoMT-TrafficData~\cite{iomttrafficdata2023} couvrent de
 nombreux protocoles et familles d'attaques mais visent des menaces de disponibilité et ne portent pas de biométries, de
 sorte qu'ils ne peuvent exhiber le cas furtif de l'usurpation MITM ; nous les utilisons tous deux comme contrôles
-(Tableaux~\ref{tab:generalize} et~\ref{tab:ciciomt}). Au-delà du retrait des colonnes fuyantes, nous quantifions comment le
+(Section~\ref{sec:experiments}). Au-delà du retrait des colonnes fuyantes, nous quantifions comment le
 seul type de découpe réordonne les modèles.
 
 \subsection{Positionnement}
@@ -245,7 +245,7 @@ résultat déchiffré à la grille récupère $S$ exactement si et seulement si
 \end{equation}
 Ainsi le modèle chiffré est identique au bit près au modèle en clair tant que la grille est plus grossière que le double du
 bruit CKKS ; une grille trop fine (un $b$ trop grand) le casse. Nous mesurons $\delta$ et le point de rupture à la
-Section~\ref{sec:c9} et montrons que $b{=}20$ satisfait~\eqref{eq:repro} avec une large marge. Nous insistons : il s'agit
+Section~\ref{sec:robust} et montrons que $b{=}20$ satisfait~\eqref{eq:repro} avec une large marge. Nous insistons : il s'agit
 d'un dispositif de reproductibilité numérique, et \emph{non} d'une défense contre les attaques IND-CPA-D~\cite{li2021indcpad}.
 
 \section{Expériences et résultats}\label{sec:experiments}
@@ -307,9 +307,9 @@ aléatoire, 0,50 sous découpe chronologique). Les deux colonnes retirées, le t
 (Tableau~\ref{tab:inflation}) : d'une découpe aléatoire à une découpe par épisodes, le MLP perd 0,19 d'AUC-ROC, alors que
 la forêt aléatoire par histogrammes ne perd que 0,01. La robustesse à la fuite d'évaluation, comme la robustesse au bruit
 de chiffrement et à l'asymétrie client, suit le mécanisme d'agrégation plutôt que la convexité du modèle. En contrôle, sur
-deux autres réseaux IoMT réels --- IoMT-TrafficData~\cite{iomttrafficdata2023} (huit familles d'attaques,
-Tableau~\ref{tab:generalize}) et CICIoMT2024~\cite{ciciomt2024} (cinq familles, Tableau~\ref{tab:ciciomt}) --- chaque
-attaque de couche réseau est captée à partir des seules caractéristiques de flux : toutes les familles atteignent une
+deux autres réseaux IoMT réels --- IoMT-TrafficData~\cite{iomttrafficdata2023} (huit familles d'attaques) et
+CICIoMT2024~\cite{ciciomt2024} (cinq familles) --- chaque attaque de couche réseau est captée à partir des seules
+caractéristiques de flux (tableaux par attaque dans le dépôt) : toutes les familles atteignent une
 AUC-ROC $\geq 0,96$, avec un rappel au seuil par défaut $\geq 0,93$ sur IoMT-TrafficData et $\geq 0,80$ sur CICIoMT2024 (où
 l'usurpation ARP est la plus dure au seuil par défaut tout en restant quasi parfaitement séparable, AUC 0,97--0,99). Aucune
 ne ressemble à l'usurpation MITM furtive de WUSTL (AUC-ROC de base 0,59--0,74), confirmant que c'est un cas véritablement
@@ -327,23 +327,6 @@ distinct et plus difficile pour la détection au niveau des flux.
 \caption{C3 : AUC-ROC par type de découpe, colonnes fuyantes retirées. $\Delta$ est la chute aléatoire$\to$épisodes.}
 \label{tab:inflation}
 \input{tables-fr/c3_inflation}
-\end{table}
-
-\begin{table}[!t]
-\centering
-\caption{C3 (contrôle) : difficulté par attaque sur IoMT-TrafficData (MLP fédéré), huit familles d'attaques. Aucun
-équivalent MITM furtif n'existe ; toutes les attaques sont faciles au niveau flux.}
-\label{tab:generalize}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c3_generalize}}
-\end{table}
-
-\begin{table}[!t]
-\centering
-\caption{C3 (contrôle) : difficulté par attaque sur CICIoMT2024 (MLP fédéré), familles d'attaques agrégées. Chaque famille
-se classe quasi parfaitement (AUC $\geq 0,97$) ; l'usurpation ARP est la plus dure au seuil par défaut mais reste nettement
-séparable.}
-\label{tab:ciciomt}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c3_generalize_ciciomt}}
 \end{table}
 
 \subsection{C4 : agrégation chiffrée reproductible}
@@ -367,9 +350,9 @@ de caractéristiques, et testons la significativité du gain, le tout sur la dé
 \textbf{Taille de fenêtre.} Le Tableau~\ref{tab:window} balaie la longueur de la fenêtre glissante. Le signal d'usurpation
 apparaît dès une fenêtre de trois flux, culmine à dix flux pour les trois modèles fédérés (la valeur utilisée partout),
 puis se dégrade pour des fenêtres plus longues, car une longue fenêtre moyenne la salve qui trahit un épisode d'usurpation
-et la ramène dans le bruit de fond (Fig.~\ref{fig:window}). Le rappel sous un budget de 1~\% de faux positifs suit la même
+et la ramène dans le bruit de fond. Le rappel sous un budget de 1~\% de faux positifs suit la même
 courbe, culminant à la fenêtre de dix flux (0,42, 0,27 et 0,32 pour LR, RF et MLP). Cela justifie la fenêtre de dix ; une
-validation croisée imbriquée confirme ce choix sans biais (Section~\ref{sec:c7}).
+validation croisée imbriquée confirme ce choix sans biais (Section~\ref{sec:robust}).
 
 \begin{table}[!t]
 \centering
@@ -378,15 +361,6 @@ caractéristique temporelle).}
 \label{tab:window}
 \resizebox{\columnwidth}{!}{\input{tables-fr/c5_window}}
 \end{table}
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.82\columnwidth]{../results/contributions/c5_window_curve_fr}
-\caption{AUC-ROC de l'usurpation vs longueur de fenêtre temporelle (0 = caractéristiques de base). Le gain monte
-fortement dès une fenêtre de trois flux, culmine à dix, puis décroît à mesure que les fenêtres plus longues moyennent la
-salve.}
-\label{fig:window}
-\end{figure}
 
 \textbf{Groupes de caractéristiques.} Le Tableau~\ref{tab:groups} sépare les caractéristiques de flux réseau, les huit
 biométries de patients et le bloc temporel. Deux constats ressortent. D'abord, les biométries seules sont proches du hasard
@@ -407,129 +381,69 @@ le signal ; les biométries non.}
 \resizebox{\columnwidth}{!}{\input{tables-fr/c5_groups}}
 \end{table}
 
-\textbf{Significativité.} Le Tableau~\ref{tab:sig} rapporte l'amélioration enrichi-moins-base de l'AUC-ROC d'usurpation,
-appariée sur les cinq plis. Le gain est de 0,17--0,29 d'AUC-ROC avec des intervalles de confiance à 95~\% bien au-dessus de
-zéro, et un test $t$ apparié donne $p\!\leq\!10^{-3}$ pour chaque modèle. À cinq plis, le test des rangs signés de Wilcoxon
+\textbf{Significativité.} L'amélioration enrichi-moins-base de l'AUC-ROC d'usurpation, appariée sur les cinq plis, est de
+0,17--0,29 avec des intervalles de confiance à 95~\% bien au-dessus de zéro, et un test $t$ apparié donne
+$p\!\leq\!10^{-3}$ pour chaque modèle (tableau par pli dans le dépôt). À cinq plis, le test des rangs signés de Wilcoxon
 est bloqué à sa plus petite valeur atteignable $p=0,0625$ (les cinq différences partagent le même signe) ; répéter
-l'expérience sur cinq graines le décroche de ce plancher à $p=6\times10^{-8}$ (Section~\ref{sec:c10}), confirmant que
+l'expérience sur cinq graines le décroche de ce plancher à $p=6\times10^{-8}$ (Section~\ref{sec:robust}), confirmant que
 l'amélioration est cohérente plutôt qu'un artefact de sélection de plis.
-
-\begin{table}[!t]
-\centering
-\caption{AUC-ROC d'usurpation enrichie vs base, appariée sur les cinq plis sans fuite.}
-\label{tab:sig}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c5_sig}}
-\end{table}
 
 \textbf{Les modèles séquentiels font-ils mieux ?} Si le gain est vraiment de l'information temporelle et non de l'ingénierie
 de caractéristiques, un réseau qui apprend directement les dépendances temporelles devrait l'égaler. Nous entraînons quatre
 modèles séquentiels centralisés --- GRU, LSTM, un CNN 1-D et un TCN causal dilaté --- sur les caractéristiques de flux brutes
 standardisées, sur la même fenêtre de dix flux et les mêmes plis sans fuite, et les comparons à un fort ensemble tabulaire
-(XGBoost) et à nos propres modèles, tous deux sur les statistiques causales faites main (Tableau~\ref{tab:baselines}). Pour
-être équitable envers les concurrents, la capacité et le taux d'apprentissage de chaque modèle séquentiel sont réglés par
-pli sur une partition de validation interne (jamais le test). Le résultat est sans ambiguïté : même après cette recherche,
-les modèles séquentiels n'atteignent que 0,65--0,72 d'AUC-ROC d'usurpation, alors qu'un modèle linéaire à 82 paramètres sur
-les statistiques causales atteint 0,932 --- égalé par XGBoost sur les mêmes caractéristiques. À cette échelle de données, les statistiques conçues exposent le signal que les modèles séquentiels de
-bout en bout échouent à extraire des fenêtres brutes, avec des ordres de grandeur de paramètres en moins et un temps
-d'entraînement comparable ou inférieur. C'est la représentation, et non l'architecture, qui brise le plafond.
-
-\begin{table}[!t]
-\centering
-\caption{Modèles séquentiels profonds sur fenêtres brutes vs statistiques causales peu coûteuses (moyenne sur cinq
-plis). « Params » compte les poids réseau ou linéaires ; pour XGBoost, le nombre d'arbres.}
-\label{tab:baselines}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c5_baselines}}
-\end{table}
+(XGBoost) et à nos propres modèles, tous deux sur les statistiques causales faites main (tableau complet dans le dépôt).
+Pour être équitable envers les concurrents, la capacité et le taux d'apprentissage de chaque modèle séquentiel sont réglés
+par pli sur une partition de validation interne (jamais le test). Le résultat est sans ambiguïté : même après cette
+recherche, les modèles séquentiels n'atteignent que 0,65--0,72 d'AUC-ROC d'usurpation, alors qu'un modèle linéaire à 82
+paramètres sur les statistiques causales atteint 0,932 --- égalé par XGBoost sur les mêmes caractéristiques. À cette échelle
+de données, les statistiques conçues exposent un signal que les modèles séquentiels de bout en bout échouent à extraire des
+fenêtres brutes, avec des ordres de grandeur de paramètres en moins : c'est la représentation, et non l'architecture, qui
+brise le plafond.
 
 \subsection{Considérations opérationnelles}\label{sec:c6}
-Trois vérifications portent sur le comportement de la méthode en pratique.
-
 \textbf{Hétérogénéité sur chaque pli.} Répéter l'exécution enrichie sous forte asymétrie d'étiquettes non-IID
 ($\alpha{=}0,5$) sur les cinq plis sans fuite laisse l'AUC-ROC d'usurpation quasi inchangée : la
 RL fédérée passe de $0,932{\pm}0,017$ (IID) à $0,929{\pm}0,015$, et le MLP fédéré de $0,861{\pm}0,053$ à
 $0,852{\pm}0,060$. Le gain n'est pas un artefact d'une partition client commode.
 
-\textbf{Seuils choisis honnêtement.} Le Tableau~\ref{tab:threshold} choisit le seuil de décision de chaque modèle sur une
-partition de validation découpée dans les épisodes d'entraînement --- jamais sur le test --- en maximisant le $F_1$ de
-validation. Le seuil ajusté porte la précision de test d'environ 0,61 à 0,85 et le $F_1$ de 4 à 6 points au-dessus du
-défaut 0,5, confirmant que le choix du seuil est un levier réel et déployable et que nos autres chiffres à 0,5 sont
-conservateurs.
-
-\begin{table}[!t]
-\centering
-\caption{Seuil de décision par défaut vs ajusté sur validation (métriques de test moyennes sur cinq plis ; seuil entre
-parenthèses).}
-\label{tab:threshold}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c6_threshold}}
-\end{table}
+\textbf{Seuils choisis honnêtement.} Choisir le seuil de décision de chaque modèle sur une partition de validation découpée
+dans les épisodes d'entraînement --- jamais sur le test --- en maximisant le $F_1$ de validation porte la précision de test
+d'environ 0,61 à 0,85 et le $F_1$ de 4 à 6 points au-dessus du défaut 0,5 (tableau complet dans le dépôt), confirmant que le
+choix du seuil est un levier réel et déployable et que nos autres chiffres à 0,5 sont conservateurs.
 
 \textbf{Latence de détection.} Le rappel par flux sous-estime la détection opérationnelle, car une attaque d'usurpation est
 un \emph{épisode} de nombreux flux et un seul doit déclencher une alerte. En mesurant, dans chacun des 46 épisodes
 d'usurpation des plis de test sans fuite (longueur médiane 24 flux), combien de flux s'écoulent avant que le MLP fédéré
 enrichi ne déclenche pour la première fois sous un budget de 1~\% de faux positifs : 98~\% des épisodes (45 sur 46) sont
-détectés, et la première alerte arrive après une médiane d'un flux. Ainsi, si un budget strict par flux manque la plupart
-des flux d'usurpation pris isolément (Section~\ref{sec:experiments}, C2), au niveau de l'épisode 45 attaques sur 46
-déclenchent une alerte. Ceci ne mesure que la latence de détection : nous n'avons pas mesuré de taux de fausses alertes par
-épisode correspondant (la fréquence à laquelle un épisode bénin déclenche une alerte), de sorte que cela renseigne sur la
-rapidité d'apparition des attaques détectées, non sur la précision au niveau de l'épisode (voir Menaces à la validité).
+détectés, et la première alerte arrive après une médiane d'un flux. Ainsi, bien qu'un budget strict par flux manque la
+plupart des flux d'usurpation pris isolément (Section~\ref{sec:experiments}, C2), au niveau de l'épisode presque chaque
+attaque apparaît, et vite. Ceci ne mesure que la latence de détection : nous n'avons pas mesuré de taux de fausses alertes
+par épisode, de sorte que cela renseigne sur la rapidité d'apparition des attaques détectées, non sur la précision au niveau
+de l'épisode (voir Menaces à la validité).
 
-\subsection{Validation croisée imbriquée}\label{sec:c7}
-Pour écarter tout biais de sélection d'hyperparamètres, nous re-sélectionnons la fenêtre temporelle ($\in\{3,5,10,20,50\}$)
-et le seuil de décision sur trois plis internes par épisodes de chaque ensemble d'entraînement externe, et ne rapportons
-que sur le test externe intact (Tableau~\ref{tab:nested}). La fenêtre 10 est choisie dans chacun des cinq plis pour les
-trois modèles, et l'estimation imbriquée sans biais égale le résultat à fenêtre fixe --- le choix antérieur n'était donc
-pas un ajustement optimiste aux plis rapportés.
+\subsection{Robustesse et coût}\label{sec:robust}
+Trois contrôles supplémentaires confirment que le gain n'est pas un artefact de réglage, de regroupement ou de bruit de
+chiffrement ; leurs tableaux complets sont dans le dépôt. \emph{Sélection imbriquée} : re-sélectionner la fenêtre temporelle
+($\in\{3,5,10,20,50\}$) et le seuil sur trois plis internes par épisodes choisit la fenêtre 10 dans les cinq plis pour chaque
+modèle, et l'estimation sans biais égale le résultat à fenêtre fixe --- le choix antérieur n'était donc pas un ajustement
+optimiste. \emph{Prétraitement décentralisé} : le standardiseur et les poids de classes sont des sommes additives de
+statistiques suffisantes par client, reconstruits \emph{exactement} sans regroupement et portés par la même agrégation CKKS
+que les mises à jour ; seuls les seuils de coupure de la forêt aléatoire sont approchés (quantiles par client moyennés au
+serveur), sans coût mesurable --- aucune étape ne regroupe de données brutes. \emph{Reproductibilité CKKS} : en balayant la
+précision en virgule fixe $b$ sur une mise à jour réaliste à $K{=}5$ clients, le bruit mesuré est $\delta\approx2\times10^{-8}$
+et le prédicteur de l'Éq.~\eqref{eq:repro} coïncide avec l'identité bit à bit observée sur chaque ligne, tenant jusqu'à
+$b{=}24$ et se rompant à $b{=}26$, de sorte que le $b{=}20$ configuré reste à une marge $\approx24\times$ dans la région sûre.
 
-\begin{table}[!t]
-\centering
-\caption{Validation croisée imbriquée. Fenêtre et seuil sont sélectionnés sur les plis internes ; les métriques sont
-sur le seul test externe (moyenne sur cinq plis). « Fenêtre » est la valeur choisie (identique sur tous les plis).}
-\label{tab:nested}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c7_nested}}
-\end{table}
-
-\subsection{Prétraitement décentralisé}\label{sec:decentralized}
-Une critique légitime est que le standardiseur, les poids de classes et les seuils de coupure de la forêt aléatoire étaient
-ajustés sur les données d'entraînement regroupées. Les deux premiers sont des sommes additives de statistiques suffisantes
-par client (somme, somme des carrés et effectif pour le standardiseur ; effectifs de classes pour les poids), donc
-reconstruits \emph{exactement} sans pooler de données brutes et portés par la même agrégation CKKS additive que les mises à
-jour du modèle. Seuls les seuils de la RF demandent une approximation --- chaque client quantile ses propres lignes et le
-serveur moyenne les quantiles. Le Tableau~\ref{tab:decentralized} montre que le standardiseur et les poids égalent les
-valeurs poolées à l'erreur de virgule flottante près, et que les seuils RF fédérés ne coûtent rien de mesurable. Aucune
-étape de prétraitement ne pole de données brutes.
-
-\begin{table}[!t]
-\centering
-\caption{Prétraitement sans pooler les données brutes des clients (cinq plis).}
-\label{tab:decentralized}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c8_decentralized}}
-\end{table}
-
-\subsection{Condition de reproductibilité CKKS}\label{sec:c9}
-L'équation~\eqref{eq:repro} prédit une agrégation chiffrée identique au bit près exactement tant que $\delta<2^{-(b+1)}$.
-En balayant $b$ sur une mise à jour réaliste pour $K{=}5$ clients (Tableau~\ref{tab:repro}), le bruit CKKS mesuré est
-$\delta\approx2\times10^{-8}$ et à peu près constant, et le prédicteur théorique coïncide avec l'identité bit à bit observée
-sur \emph{chaque} ligne : la reproductibilité tient jusqu'à $b{=}24$ et se rompt à $b{=}26$, précisément là où le demi-pas
-passe sous le bruit. Le $b{=}20$ configuré se situe bien dans la région sûre (marge $\approx24\times$) tout en préservant
-environ six décimales de précision du modèle.
-
-\begin{table}[!t]
-\centering
-\caption{L'agrégation CKKS arrondie sur grille est identique au bit près au clair ssi le bruit est sous le demi-pas
-($\delta<\Delta/2$). Le prédicteur coïncide partout avec l'observation.}
-\label{tab:repro}
-\resizebox{\columnwidth}{!}{\input{tables-fr/c9_repro}}
-\end{table}
-
-\subsection{Robustesse multi-graines}\label{sec:c10}
-Répéter la comparaison enrichi-vs-base sur cinq graines aléatoires --- de sorte que l'affectation des plis, la partition
-client et l'initialisation de FedAvg changent toutes --- donne 25 mesures appariées par modèle (Tableau~\ref{tab:multiseed}).
-Le gain enrichi est stable entre graines et chaque intervalle de confiance à 95~\% est bien au-dessus de zéro. Comme les 25
-mesures ne sont pas indépendantes --- les plis réutilisent des données d'entraînement qui se recouvrent --- un test $t$
-apparié naïf sous-estime la variance ; nous rapportons donc le test $t$ rééchantillonné corrigé de Nadeau--Bengio avec le
-facteur de correction $k$-plis standard $\rho=1/(k{-}1)$ : il donne $p\!\leq\!10^{-9}$ pour les trois modèles. Le test des
-rangs signés de Wilcoxon, sans hypothèse de loi, renvoie $p=6\times10^{-8}$ --- décroché du plancher à cinq plis du tableau
-mono-graine ; nous le traitons comme un contrôle indicatif, vu la même non-indépendance.
+Le gain enrichi est stable sur cinq graines aléatoires --- affectation des plis, partition client et initialisation de FedAvg
+changent toutes --- donnant 25 mesures appariées par modèle (Tableau~\ref{tab:multiseed}) ; chaque intervalle de confiance à
+95~\% est bien au-dessus de zéro. Les 25 mesures n'étant pas indépendantes (les plis réutilisent des données d'entraînement
+qui se recouvrent), nous rapportons le test $t$ rééchantillonné corrigé de Nadeau--Bengio avec le facteur standard
+$\rho=1/(k{-}1)$, donnant $p\!\leq\!10^{-9}$ pour les trois modèles (Wilcoxon $p=6\times10^{-8}$, indicatif vu la même
+non-indépendance). Côté coût (Tableau~\ref{tab:opcost}), l'extraction des caractéristiques coûte $3,2\,\mu$s/flux et
+l'inférence est négligeable ($\leq0,11\,\mu$s/flux) ; le chiffrement domine (8--18\,ms/tour, déchiffrement sous 2\,ms), et la
+RL à 82 paramètres remplit peu un chiffré CKKS, donc sa communication est bien moins efficace (inflation $505\times$) que celle
+du MLP plus gros ($11,3\times$) --- sous chiffrement, un très petit modèle n'est pas automatiquement le moins coûteux à fédérer.
 
 \begin{table}[!t]
 \centering
@@ -539,14 +453,6 @@ Nadeau--Bengio et $p$ (W) le test des rangs signés de Wilcoxon (indicatif, voir
 \label{tab:multiseed}
 \resizebox{\columnwidth}{!}{\input{tables-fr/c10_multiseed}}
 \end{table}
-
-\subsection{Coût opérationnel}\label{sec:opcost}
-En mono-thread, sur 25 tours FedAvg et cinq clients, l'extraction des caractéristiques coûte $3,2\,\mu$s par flux et
-l'inférence est négligeable ($\leq0,11\,\mu$s/flux) ; les modèles sont minuscules en mémoire (Tableau~\ref{tab:opcost}). Le
-chiffrement domine le coût par tour (8--18\,ms, déchiffrement sous 2\,ms). Un effet qu'il faut énoncer clairement : la RL à
-82 paramètres remplit peu un chiffré CKKS, donc sa communication est bien moins efficace (inflation $505\times$) que celle
-du MLP plus gros ($11,3\times$) --- sous chiffrement, un très petit modèle n'est pas automatiquement le moins coûteux à
-fédérer.
 
 \begin{table}[!t]
 \centering
@@ -595,7 +501,7 @@ aléatoire et quelques colonnes fuyantes peuvent déplacer le meilleur modèle a
 
 \textbf{Menaces à la validité et limites.} Plusieurs points bornent nos affirmations, que nous énonçons clairement.
 \emph{(i) Confidentialité partielle.} Les clients sont simulés sur une seule machine. Le prétraitement est désormais
-décentralisé (Section~\ref{sec:decentralized}) : le standardiseur et les poids de classes sont reconstruits exactement à partir de statistiques
+décentralisé (Section~\ref{sec:robust}) : le standardiseur et les poids de classes sont reconstruits exactement à partir de statistiques
 suffisantes par client, et les seuils RF à partir de quantiles par client moyennés, de sorte qu'aucune étape ne pole de
 données brutes. Une confidentialité de bout en bout exigerait encore que ces agrégations elles-mêmes s'exécutent sous
 chiffrement, et nous ne prétendons pas que le CKKS offre une sécurité IND-CPA-D --- la chaîne réduit donc, sans l'éliminer,
