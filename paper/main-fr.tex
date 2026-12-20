@@ -18,9 +18,9 @@
 
 \begin{document}
 
-\title{Au-delà du plafond de rappel : des caractéristiques temporelles causales pour\\
-la détection fédérée et respectueuse de la vie privée de l'usurpation\\
-physiologique dans l'Internet des objets médicaux}
+\title{Au-delà du plafond de rappel : des caractéristiques temporelles de flux pour\\
+la détection fédérée de l'usurpation par l'homme du milieu dans\\
+l'Internet des objets médicaux}
 
 \author{Illies~Douhab,~Osman~Salem,~et~Ahmed~Mehaoua%
 \thanks{I. Douhab est à l'Université Paris Cité, Paris, France (courriel : illies.douhab@u-paris.fr).}%
@@ -29,47 +29,51 @@ physiologique dans l'Internet des objets médicaux}
 \thanks{Auteur correspondant : I. Douhab.}}
 
 \markboth{IEEE Internet of Things Journal (Préversion)}%
-{Douhab \MakeLowercase{\textit{et al.}} : Caractéristiques temporelles causales pour la détection fédérée de l'usurpation physiologique}
+{Douhab \MakeLowercase{\textit{et al.}} : Caractéristiques temporelles de flux pour la détection fédérée de l'usurpation par l'homme du milieu}
 
 \maketitle
 
 \begin{abstract}
-Les moniteurs de l'Internet des objets médicaux (IoMT) alimentent directement les décisions cliniques ; les attaques les
-plus dangereuses corrompent donc les données elles-mêmes --- usurpation physiologique et altération des données --- plutôt
-que de mettre un appareil hors service. Sur le jeu de référence WUSTL-EHMS-2020, les détecteurs d'intrusion fédérés sont
-rapportés par des travaux antérieurs~\cite{nabti2026flhe} comme plafonnant à un rappel de 0,55--0,60, ce qui est
-généralement imputé au déséquilibre des classes ou à la capacité des modèles. Nous montrons que cette lecture est fausse et nous levons le véritable verrou. À
-l'aide d'une chaîne respectueuse de la vie privée combinant apprentissage fédéré (FL) et chiffrement homomorphe (HE) CKKS,
-nous décomposons la détection par type d'attaque et constatons que le plafond est un artefact : l'altération des données
-est détectée à un rappel quasi parfait par tous les classifieurs, tandis que l'usurpation physiologique n'est presque
-jamais détectée, si bien que le rappel global ne fait que suivre la part d'altération des données. Nous récupérons ensuite
-l'attaque difficile grâce à des caractéristiques temporelles rétrospectives (\emph{causales}) sur une courte fenêtre de
-flux : l'AUC-ROC de l'usurpation passe de 0,59--0,74 à 0,86--0,93 pour la régression logistique, la forêt aléatoire et le
+Les moniteurs de l'Internet des objets médicaux (IoMT) alimentent directement les décisions cliniques ; les attaques qui
+comptent le plus sont donc des attaques d'intégrité de type homme du milieu (MITM), qui usurpent l'identité d'appareils et
+altèrent le trafic en transit, plutôt que les attaques volumétriques visant la disponibilité. Sur le jeu de référence
+WUSTL-EHMS-2020, les détecteurs d'intrusion fédérés sont rapportés comme plafonnant à un rappel de 0,55--0,60, ce qui est
+généralement imputé au déséquilibre des classes ou à la capacité des modèles. À l'aide d'une chaîne respectueuse de la vie
+privée combinant apprentissage fédéré (FL) et chiffrement homomorphe (HE) CKKS, nous montrons que cette lecture est fausse
+et levons le véritable verrou. Décomposer la détection par type d'attaque révèle un artefact : l'altération des données est
+détectée à un rappel quasi parfait par tous les classifieurs, tandis que l'usurpation MITM --- qui, dans ce jeu, relaie des
+charges biométriques quasi authentiques et est difficile à détecter à partir de flux individuels --- n'est détectée qu'à
+0,11--0,27, si bien que le rappel global ne fait que suivre la part d'altération des données. Nous récupérons l'attaque
+difficile grâce à des caractéristiques temporelles causales, rétrospectives, sur une courte fenêtre de flux réseau :
+l'AUC-ROC de l'usurpation passe de 0,59--0,74 à 0,86--0,93 pour la régression logistique, la forêt aléatoire et le
 perceptron multicouche fédérés, et le rappel sous un budget strict de 1~\% de faux positifs fait plus que doubler (à
-0,27--0,42, même si la plupart des flux usurpés échappent encore à ce budget). Des études d'ablation montrent que le signal
-réside dans la dynamique temporelle du réseau, et non dans les valeurs biométriques ; le gain est statistiquement
-significatif sur cinq graines, résiste à une découpe par épisodes sans fuite avec caractéristiques calculées par partition,
-à une sélection par validation croisée imbriquée, à des clients fortement non-IID, à un prétraitement décentralisé et au
-CKKS, et se transfère à un scénario d'usurpation synthétique indépendant. L'agrégation chiffrée est rendue reproductible au
-bit près par un arrondi en virgule fixe, sous une condition d'arrondi élémentaire que nous énonçons et vérifions
-empiriquement. Une implémentation publique
-reproduit chaque résultat.
+0,27--0,42, même si la plupart des flux usurpés échappent encore à ce budget). Les ablations situent le signal dans la
+dynamique temporelle du réseau, et non dans les valeurs biométriques. Le gain est statistiquement significatif sur cinq
+graines et résiste à une découpe par épisodes sans fuite à caractéristiques par partition, à une sélection imbriquée, à des
+clients fortement non-IID, à un prétraitement décentralisé et au CKKS, et se transfère à un scénario synthétique MITM
+indépendant et clairement étiqueté. L'agrégation chiffrée est rendue reproductible au bit près par un arrondi en virgule
+fixe. Une implémentation publique reproduit chaque résultat.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Internet des objets médicaux, détection d'intrusion, apprentissage fédéré, chiffrement homomorphe, CKKS, usurpation
-physiologique, fuite de données, caractéristiques temporelles, apprentissage automatique respectueux de la vie privée.
+Internet des objets médicaux, détection d'intrusion, apprentissage fédéré, chiffrement homomorphe, CKKS, usurpation par
+l'homme du milieu, fuite de données, caractéristiques temporelles de flux, apprentissage automatique respectueux de la vie privée.
 \end{IEEEkeywords}
 
 \section{Introduction}
 \IEEEPARstart{L}{'}Internet des objets médicaux (IoMT) place des capteurs sur les patients et transmet leurs signes vitaux
 --- électrocardiogrammes, saturation en oxygène, pression artérielle --- vers des systèmes de surveillance et d'aide à la
 décision. Contrairement à un objet connecté générique, dont la valeur tient à sa disponibilité, la valeur d'un capteur
-IoMT tient à l'\emph{authenticité} de sa sortie : un signe vital fabriqué peut induire un diagnostic erroné alors même que
-l'appareil fonctionne parfaitement. Les attaques qui comptent le plus sont donc des attaques d'intégrité ---
-l'\emph{usurpation physiologique}, où des mesures fabriquées sont présentées comme authentiques, et l'\emph{altération des
-données}, où des mesures légitimes sont modifiées en transit --- et non les attaques volumétriques visant la disponibilité
-qui dominent la sécurité de l'IoT grand public et d'entreprise~\cite{hady2020ehms}.
+IoMT tient à l'\emph{authenticité} de sa sortie : un signe vital falsifié ou injecté peut induire un diagnostic erroné
+alors même que l'appareil fonctionne parfaitement. Les attaques qui comptent le plus sont donc des attaques d'intégrité de
+type homme du milieu (MITM) sur le chemin capteur-serveur --- l'\emph{usurpation}, où un adversaire usurpe l'identité d'un
+appareil légitime et injecte des paquets dans le flux, et l'\emph{altération des données}, où des charges utiles légitimes
+sont modifiées en transit --- et non les attaques volumétriques visant la disponibilité qui dominent la sécurité de l'IoT
+grand public et d'entreprise~\cite{hady2020ehms}. Dans WUSTL-EHMS-2020, les deux sont étiquetées d'après l'adresse MAC
+source de l'appareil attaquant~\cite{hady2020ehms} ; comme nous le vérifions directement sur les données publiées
+(Section~\ref{sec:experiments}), la classe d'usurpation relaie des charges biométriques quasi authentiques : c'est donc
+une intrusion de couche réseau plutôt qu'une fabrication des mesures physiologiques, et elle est difficile à détecter à
+partir de flux individuels.
 
 Deux contraintes supplémentaires façonnent tout détecteur pratique. Premièrement, le partage de données brutes de patients
 entre établissements est juridiquement et administrativement encadré par des régimes tels que l'HIPAA et le RGPD --- qui ne
@@ -91,10 +95,12 @@ Cet article montre que cette explication est incorrecte et s'attaque au problèm
 \begin{itemize}
   \item \textbf{Un diagnostic (C1).} Le plafond de rappel est un artefact du moyennage de deux attaques de difficulté très
     différente. L'altération des données est détectée à un rappel $\approx 1,0$ par \emph{tous} les classifieurs, y compris
-    une borne supérieure centralisée par gradient boosting ; l'usurpation physiologique n'est détectée qu'à 0,11--0,27.
+    une borne supérieure centralisée par gradient boosting ; l'usurpation MITM n'est détectée qu'à 0,11--0,27.
     Comme l'altération des données représente environ 45~\% des attaques, le rappel global se situe près de cette part quel
-    que soit le modèle. À notre connaissance, aucune étude antérieure sur ce jeu de données ne rapporte cette
-    décomposition par attaque.
+    que soit le modèle. Une étude cyber-biomédicale récente~\cite{lui2025cyberbiomedical} trouve elle aussi l'usurpation
+    comme classe difficile dans des scores par attaque ; ce que nous ajoutons, c'est d'expliquer le \emph{plafond}
+    lui-même comme la part d'altération des données, et de montrer qu'il s'agit d'une limite de représentation --- non de
+    capacité --- au sein d'une chaîne fédérée et chiffrée.
   \item \textbf{Une solution (C2).} Des caractéristiques temporelles causales --- des résumés glissants sur une courte
     fenêtre de flux passés et courant, calculables en ligne --- font passer l'AUC-ROC de l'usurpation de 0,59--0,74 à
     0,86--0,93 pour les trois modèles fédérés et font plus que doubler le rappel sous un budget de 1~\% de faux positifs.
@@ -126,7 +132,7 @@ portent l'essentiel du signal de détection, les biométries aidant surtout pour
 notre ablation (Section~\ref{sec:experiments}) revisite ce point directement et constate que le signal d'usurpation réside
 précisément dans la dynamique \emph{temporelle} des flux réseau. Le banc WUSTL-EHMS-2020~\cite{hady2020ehms} reste la
 référence car il est l'un des rares jeux IoMT à porter des biométries de patients et des attaques d'\emph{intégrité} ---
-usurpation physiologique et altération des données --- plutôt que seulement des attaques de disponibilité. Un fil commun
+usurpation par l'homme du milieu et altération des données --- plutôt que seulement des attaques de disponibilité. Un fil commun
 est que la détection est rapportée comme un unique chiffre agrégé ; aucun de ces travaux ne la décompose par type
 d'attaque, là même où se cache la défaillance cliniquement critique et où commence notre analyse.
 
@@ -166,7 +172,7 @@ précision rapportée d'une manière qui a peu à voir avec une discrimination a
 contrefactuel récent isole précisément les attaques d'intégrité pour brider ces raccourcis~\cite{secalarmbench2026}. Des
 bancs IoMT plus larges tels que CICIoMT2024~\cite{ciciomt2024} et IoMT-TrafficData~\cite{iomttrafficdata2023} couvrent de
 nombreux protocoles et familles d'attaques mais visent des menaces de disponibilité et ne portent pas de biométries, de
-sorte qu'ils ne peuvent exhiber le cas de l'usurpation physiologique ; nous les utilisons tous deux comme contrôles
+sorte qu'ils ne peuvent exhiber le cas furtif de l'usurpation MITM ; nous les utilisons tous deux comme contrôles
 (Tableaux~\ref{tab:generalize} et~\ref{tab:ciciomt}). Au-delà du retrait des colonnes fuyantes, nous quantifions comment le
 seul type de découpe réordonne les modèles.
 
@@ -174,7 +180,7 @@ seul type de découpe réordonne les modèles.
 Cet article s'appuie directement sur notre propre chaîne FL+HE antérieure pour ce jeu de données~\cite{nabti2026flhe}, qui
 rapportait le plafond de rappel et y voyait un modèle non linéaire comme la voie de dépassement. Nous révisons cette
 lecture : le plafond est un artefact du mélange d'une attaque triviale et d'une attaque furtive ; la furtive (usurpation
-physiologique) est récupérée par des caractéristiques temporelles causales, pour les modèles fédérés linéaires comme non
+MITM) est récupérée par des caractéristiques temporelles causales de flux, pour les modèles fédérés linéaires comme non
 linéaires, sous un protocole sans fuite et sous CKKS ; et l'agrégation chiffrée est rendue reproductible. À notre
 connaissance, aucune étude antérieure sur WUSTL-EHMS-2020 ne combine un diagnostic par attaque, une correction par
 caractéristiques temporelles, un audit de fuite par type de découpe et une agrégation chiffrée reproductible dans une seule
@@ -184,14 +190,19 @@ chaîne respectueuse de la vie privée.
 \subsection{Jeu de données et modèle de menace}
 WUSTL-EHMS-2020~\cite{hady2020ehms} a été collecté sur un banc clinique \emph{Enhanced Healthcare Monitoring System} qui
 enregistre, par flux réseau, à la fois des métriques de flux et huit biométries de patients. Il contient 16{,}318 flux
-(12,5~\% d'attaques) de deux types d'homme-du-milieu : l'usurpation (mesures fabriquées) et l'altération des données
-(charges utiles modifiées en transit). Nous supposons un adversaire au niveau réseau qui injecte ou modifie des paquets
-pour tromper la surveillance en aval ; les attaques au niveau du modèle sont hors champ. Suivant~\cite{nabti2026flhe}, nous
-écartons les colonnes révélatrices d'identité et d'étiquette et encodons chaque flux en 36 caractéristiques (29
-caractéristiques numériques standardisées, le standardiseur n'étant ajusté que sur la partition d'entraînement, plus 7
-indicateurs one-hot). D'autres bancs IoMT largement utilisés, tels que CICIoMT2024~\cite{ciciomt2024}, visent des attaques
-de disponibilité et ne portent pas de biométries, de sorte qu'ils n'exposent pas la menace d'usurpation physiologique
-étudiée ici.
+(12,5~\% d'attaques) de deux types d'homme-du-milieu : l'\emph{usurpation}, où l'adversaire usurpe l'identité d'un appareil
+légitime et injecte des paquets, et l'\emph{altération des données}, où des charges utiles légitimes sont modifiées en
+transit. Les étiquettes d'attaque sont dérivées de l'adresse MAC source de l'appareil attaquant~\cite{hady2020ehms} :
+elles marquent donc les paquets par origine réseau et non par un test sur la charge biométrique. En cohérence, la classe
+d'usurpation porte des biométries proches du hasard pour la détection (AUC-ROC biométrique seule 0,47--0,51,
+Tableau~\ref{tab:groups}) : c'est une intrusion de couche réseau, non une fabrication des valeurs physiologiques, et elle
+est difficile à détecter à partir de flux individuels. Nous supposons un adversaire au niveau réseau qui injecte ou modifie
+des paquets pour tromper la surveillance en aval ; les attaques au niveau du modèle sont hors champ.
+Suivant~\cite{nabti2026flhe}, nous écartons les colonnes révélatrices d'identité et d'étiquette et encodons chaque flux en
+36 caractéristiques (29 caractéristiques numériques standardisées, le standardiseur n'étant ajusté que sur la partition
+d'entraînement, plus 7 indicateurs one-hot). D'autres bancs IoMT largement utilisés, tels que CICIoMT2024~\cite{ciciomt2024},
+visent des attaques de disponibilité et ne portent pas de biométries, de sorte qu'ils n'exposent pas le cas furtif
+d'usurpation MITM étudié ici.
 
 \subsection{Chaîne fédérée et chiffrée}
 Trois détecteurs sont entraînés de façon fédérée sur $K{=}5$ clients : régression logistique et MLP à deux couches cachées
@@ -248,7 +259,8 @@ récupère la quasi-totalité des flux d'altération des données (rappel $\appr
 (rappel 0,11--0,27), et un fort modèle centralisé par gradient boosting ne fait pas mieux sur l'usurpation. L'altération
 des données représente 45~\% des attaques, de sorte que le rappel global se situe près de cette valeur pour tous les
 modèles. Le plafond n'est donc ni un artefact de seuil lié au déséquilibre de classes, ni une limite de capacité : c'est
-l'arithmétique du mélange d'une attaque triviale avec une attaque presque invisible. Cela révise directement la lecture
+l'arithmétique du mélange d'une attaque triviale avec une attaque furtive que des flux isolés révèlent à peine. Cela révise
+directement la lecture
 de~\cite{nabti2026flhe} : l'avantage apparent du MLP tient simplement à ce qu'il capte un peu plus d'usurpation.
 
 \begin{table}[!t]
@@ -300,8 +312,8 @@ Tableau~\ref{tab:generalize}) et CICIoMT2024~\cite{ciciomt2024} (cinq familles, 
 attaque de couche réseau est captée à partir des seules caractéristiques de flux : toutes les familles atteignent une
 AUC-ROC $\geq 0,96$, avec un rappel au seuil par défaut $\geq 0,93$ sur IoMT-TrafficData et $\geq 0,80$ sur CICIoMT2024 (où
 l'usurpation ARP est la plus dure au seuil par défaut tout en restant quasi parfaitement séparable, AUC 0,97--0,99). Aucune
-ne ressemble à l'usurpation physiologique de WUSTL (AUC-ROC de base 0,59--0,74), confirmant que c'est un cas véritablement
-distinct et plus difficile, propre à la surveillance biométrique.
+ne ressemble à l'usurpation MITM furtive de WUSTL (AUC-ROC de base 0,59--0,74), confirmant que c'est un cas véritablement
+distinct et plus difficile pour la détection au niveau des flux.
 
 \begin{table}[!t]
 \centering
@@ -320,7 +332,7 @@ distinct et plus difficile, propre à la surveillance biométrique.
 \begin{table}[!t]
 \centering
 \caption{C3 (contrôle) : difficulté par attaque sur IoMT-TrafficData (MLP fédéré), huit familles d'attaques. Aucun
-équivalent physiologique furtif n'existe ; toutes les attaques sont faciles au niveau flux.}
+équivalent MITM furtif n'existe ; toutes les attaques sont faciles au niveau flux.}
 \label{tab:generalize}
 \resizebox{\columnwidth}{!}{\input{tables-fr/c3_generalize}}
 \end{table}
@@ -378,11 +390,12 @@ salve.}
 
 \textbf{Groupes de caractéristiques.} Le Tableau~\ref{tab:groups} sépare les caractéristiques de flux réseau, les huit
 biométries de patients et le bloc temporel. Deux constats ressortent. D'abord, les biométries seules sont proches du hasard
-pour l'usurpation (AUC-ROC 0,47--0,51) : c'est attendu, car une attaque d'usurpation fabrique précisément ces valeurs
-biométriques, qui ne peuvent donc la trahir. Ensuite, retirer les biométries de l'ensemble enrichi laisse la performance au
-moins inchangée --- pour les modèles linéaire et forêt (0,93 et 0,91, à peu près stables), et pour le MLP elle monte de
-0,86 à 0,94 ; nous l'interprétons prudemment, comme une seule ablation sur un jeu à session unique, compatible avec des
-biométries fabriquées jouant le rôle d'un bruit que le MLP devrait sinon ajuster. Retirer les caractéristiques réseau, en
+pour l'usurpation (AUC-ROC 0,47--0,51) : c'est attendu, car l'attaque d'usurpation MITM relaie des mesures quasi
+authentiques au lieu de les fabriquer, de sorte que les valeurs biométriques ne portent presque aucun signal. Ensuite,
+retirer les biométries de l'ensemble enrichi laisse la performance au moins inchangée --- pour les modèles linéaire et
+forêt (0,93 et 0,91, à peu près stables), et pour le MLP elle monte de 0,86 à 0,94 ; nous l'interprétons prudemment, comme
+une seule ablation sur un jeu à session unique, compatible avec des biométries non informatives jouant le rôle d'un bruit
+que le MLP devrait sinon ajuster. Retirer les caractéristiques réseau, en
 revanche, fait nettement chuter la performance. Le signal d'usurpation réside donc dans la \emph{dynamique temporelle des flux réseau}, et non dans les mesures
 elles-mêmes --- un détecteur doit observer comment le flux se comporte, non se fier à ce qu'il rapporte.
 
@@ -543,11 +556,12 @@ fédérer.
 \end{table}
 
 \subsection{Validation synthétique indépendante}\label{sec:c12}
-Aucun jeu public n'apparie flux réseau et biométries sous usurpation physiologique ; pour tester si le \emph{mécanisme} se
-transfère à un autre processus générateur de données, nous construisons un scénario synthétique transparent et reproductible
-par graine : les flux \emph{normaux} réels de WUSTL portent des salves synthétiques d'homme-du-milieu qui régularisent la
-temporisation inter-paquets (chaque flux reste dans la plage normale ; seule la dynamique de courte fenêtre change), les
-biométries laissées intactes et $10,5\%$ de flux d'attaque. Le générateur est fixé avant toute mesure de détection. Le
+Aucun jeu public n'apparie flux réseau et biométries sous une attaque d'usurpation MITM furtive comparable ; pour tester si
+le \emph{mécanisme} se transfère à un autre processus générateur de données, nous construisons un scénario synthétique
+transparent et reproductible par graine : les flux \emph{normaux} réels de WUSTL portent des salves synthétiques
+d'homme-du-milieu qui régularisent la temporisation inter-paquets (chaque flux reste dans la plage normale ; seule la
+dynamique de courte fenêtre change), les biométries laissées intactes --- à l'image du comportement de relais de la vraie
+classe d'usurpation --- et $10,5\%$ de flux d'attaque. Le générateur est fixé avant toute mesure de détection. Le
 Tableau~\ref{tab:synthetic} montre que les caractéristiques temporelles relèvent de nouveau fortement l'AUC-ROC d'usurpation
 (RL fédérée $0,64\!\to\!0,89$, MLP fédéré $0,71\!\to\!0,91$) sur ces données générées indépendamment, soutenant le
 mécanisme plutôt que les chiffres exacts. Ce sont des données synthétiques clairement étiquetées, jamais présentées comme une
@@ -585,7 +599,7 @@ au scénario. Le protocole à cinq plis sans fuite avec caractéristiques par pa
 répétition sur cinq graines gardent contre les formes les plus évidentes de ce biais, et le scénario synthétique
 (Section~\ref{sec:c12}) montre que le mécanisme se transfère à un autre processus générateur --- mais des données synthétiques ne sont pas une vraie
 seconde mesure. Une recherche systématique n'a trouvé aucun banc public qui, comme WUSTL-EHMS-2020, apparie des flux réseau
-à des biométries sous usurpation physiologique : les alternatives existantes sont soit des bancs de flux d'attaques de
+à des biométries sous une usurpation MITM furtive comparable : les alternatives existantes sont soit des bancs de flux d'attaques de
 disponibilité (utilisés ici seulement en contrôle), soit des bancs d'intégrité sur formes d'onde brutes d'une modalité
 différente~\cite{secalarmbench2026}. Un vrai second jeu de données --- idéalement en portant la méthode vers de tels bancs
 sur formes d'onde, ou en collectant un banc au niveau flux --- reste le principal travail futur et une lacune persistante du
@@ -593,8 +607,8 @@ domaine.
 
 \section{Conclusion}
 Le plafond de rappel des détecteurs d'intrusion IoMT fédérés sur WUSTL-EHMS-2020 n'est pas une loi du déséquilibre de
-classes ni de la capacité des modèles ; c'est la moyenne d'une attaque triviale et d'une attaque presque invisible. Des
-caractéristiques temporelles causales récupèrent l'invisible --- l'usurpation physiologique --- portant son AUC-ROC à
+classes ni de la capacité des modèles ; c'est la moyenne d'une attaque triviale et d'une attaque furtive. Des
+caractéristiques temporelles causales de flux récupèrent la furtive --- l'usurpation MITM --- portant son AUC-ROC à
 0,86--0,93 pour les modèles fédérés linéaires et non linéaires, et le gain est statistiquement significatif sur cinq graines
 et tient sous une évaluation sans fuite à caractéristiques par partition, une sélection imbriquée sans biais, une forte
 hétérogénéité client, un prétraitement décentralisé et le chiffrement CKKS, et se transfère à un scénario synthétique
@@ -606,7 +620,7 @@ comme les limites le précisent, l'écart de détection résiduel et le prétrai
 
 \section*{Reproductibilité}
 Chaque tableau et la figure sont produits par une implémentation publique disponible à
-\url{https://github.com/<a-completer>/flhe-iomt} : \texttt{flhe contrib} écrit les CSV sous
+\url{https://github.com/Douhab-Illies/Publication-FL-HE} : \texttt{flhe contrib} écrit les CSV sous
 \texttt{results/contributions/}, et \texttt{paper/make\_tables.py} les transforme en les tableaux de cet article. La version
 exacte du jeu de données et le prétraitement, les découpes à cinq plis sans fuite et les paramètres CKKS sont tous fixés par
 graine dans ce dépôt.

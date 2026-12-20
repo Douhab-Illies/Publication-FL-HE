@@ -238,3 +238,34 @@ table (`tab:ciciomt`). Compile clean (EN 9 pp., FR 10 pp.); 35 tests pass.
 
 **Residual (unchanged):** this does NOT close the core objection (no second dataset *with physiological spoofing*); it
 strengthens specificity across real IoMT networks. The honest gap remains as stated in Threats to validity.
+
+---
+
+## Reframing: "physiological spoofing" -> network-layer MITM spoofing (title + both manuscripts)
+
+Triggered by an integrity check (`results/revision/wustl_label_semantics.md`): the WUSTL-EHMS-2020
+**Spoofing** class is a network-layer man-in-the-middle attack, NOT a falsification of physiological
+readings. Evidence, from the released data: biometric-only ROC-AUC 0.576 for Spoofing (~chance),
+negligible effect sizes (Cohen's d mostly < 0.1), 40.9% of Spoofing biometric tuples are exact
+duplicates of benign readings, and the labels are derived by the dataset authors from the attacker's
+`SrcMac` (network origin, not payload content). Data Alteration perturbs biometrics a little more
+(biometric-only AUC 0.723) but is trivially caught by network features (AUC 0.997).
+
+**Action (approved by the lead author, 2026-12-20):** new title "Beyond the Recall Ceiling: Temporal
+Flow Features for Federated Detection of Man-in-the-Middle Spoofing in the Internet of Medical Things".
+Both manuscripts (EN/FR) reframed throughout: abstract (now citation-free, 245 words), intro, threat
+model (grounded in the SrcMac labels and the in-paper near-chance biometric AUC), C1 novelty softened
+against Lui et al. [11] (which already reports per-attack scores), honest wording "difficult to detect
+from individual flows" (never "invisible"), synthetic scenario and controls relabelled. README and
+source docstrings/report-strings synchronized. FL + CKKS kept as major contributions.
+
+**No experimental result was changed** by this reframe; only wording/interpretation. A new verifier,
+`paper/check_consistency.py`, confirms all 16 headline numbers in the manuscripts match the CSVs
+(including the correction of two stale README figures: enriched spoofing AUC 0.86-0.93 not 0.88-0.93,
+and recall@1%FPR "more than doubles" x2.1-x2.8, not "triples").
+
+**Primary-source caveat:** the original Hady 2020 paper could not be retrieved to cite a specific
+"Section III-B" (cse.wustl.edu timed out; IEEE returned HTTP 418; ResearchGate 403). The attack
+semantics are therefore grounded in the dataset's SrcMac-derived labels + the empirical analysis
+above + Lui et al. [11], and Hady 2020 is cited generally. Resolve by obtaining the PDF via
+institutional access.

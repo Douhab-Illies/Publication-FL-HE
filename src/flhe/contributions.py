@@ -391,8 +391,8 @@ def generalize(config: Config, frame: pd.DataFrame, out: Path, flows: str | None
         f"## C3 (second dataset): per-attack difficulty on {label}\n\n"
         f"The C1 per-attack method, applied to a different IoMT network ({kind}, Normal + {n_attacks} attack families, "
         "each its own capture). It is a control, not a replication of C2: every attack here is caught "
-        f"at recall >= {worst:.2f} from flow features alone, so there is no stealthy-physiological equivalent to recover "
-        "and nothing for temporal features to add. This is the point: WUSTL's physiological spoofing is hard precisely "
+        f"at recall >= {worst:.2f} from flow features alone, so there is no stealthy MITM equivalent to recover "
+        "and nothing for temporal features to add. This is the point: WUSTL's MITM spoofing is hard precisely "
         "because the spoofed flow looks normal at the flow level, which these network-layer attacks do not.\n\n"
         f"{_markdown(display.astype(str), 'Attack, model')}\n"
     )
@@ -924,7 +924,7 @@ def decentralized(config: Config, frame: pd.DataFrame, out: Path) -> str:
 
 def synthetic(config: Config, frame: pd.DataFrame, out: Path) -> str:
     """#1: independent validation of the C2 mechanism on a transparent, seeded synthetic scenario (real normal flows,
-    synthetic physiological-spoofing bursts injected into the network timing dynamics; biometrics untouched). We report
+    synthetic MITM-spoofing bursts injected into the network timing dynamics; biometrics untouched). We report
     base vs enriched spoofing ROC-AUC; if the mechanism generalizes, only the temporal features should detect the
     attack."""
     from . import synthetic as syn
@@ -946,7 +946,7 @@ def synthetic(config: Config, frame: pd.DataFrame, out: Path) -> str:
     pivot = df.groupby(["model", "features"], sort=False)["AUC Spoofing"].mean().unstack("features")[["base", "enriched"]].round(3)
     return (
         "## C12: synthetic independent-validation scenario (#1)\n\n"
-        f"Real WUSTL normal flows with synthetic physiological-spoofing bursts ({prevalence:.1%} attack flows) injected "
+        f"Real WUSTL normal flows with synthetic MITM-spoofing bursts ({prevalence:.1%} attack flows) injected "
         "into the network timing dynamics only (biometrics untouched). Spoofing ROC-AUC, base vs enriched features, "
         f"{config.contributions.folds}-fold leakage-free split:\n\n"
         f"{_markdown(pivot.astype(str), 'model')}\n\n"

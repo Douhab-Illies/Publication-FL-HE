@@ -39,9 +39,9 @@ episode is detected, first alarm after a median of 1 flow -- per-flow recall und
 manuscript **`main-fr.tex` is written** (babel french, `tables-fr/`, French-labelled figures `*_fr.pdf`) and compiles to
 8 pages.
 
-**External validation:** a search found no public dataset pairing network flows with biometrics under physiological
-spoofing (the closest, IoMT-SecAlarmBench, is raw ECG/PPG waveforms -- a different modality). This is documented honestly
-in the paper's threats-to-validity, not papered over.
+**External validation:** a search found no public dataset pairing network flows with biometrics under a comparable
+stealthy MITM spoofing attack (the closest, IoMT-SecAlarmBench, is raw ECG/PPG waveforms -- a different modality). This is
+documented honestly in the paper's threats-to-validity, not papered over.
 
 **References:** 31 entries, all verified; the related-work prose was expanded to cite every one (no padding -- unverified
 references were not added to inflate the count). Most support literature is peer-reviewed and recent (< 3 years).
@@ -90,8 +90,8 @@ CSV), and `_load_ciciomt` (CICIoMT2024 per-capture CSVs grouped into coarse fami
 `data/IoMT-TrafficData/extracted/flows.csv` (Zenodo 10.5281/zenodo.8116338, the "IP-Based Flows Dataset.csv") and
 `data/ciciomt2024/extracted/.../attacks/csv/test/` (UNB CICIoMT2024); both are large and git-ignored. Results:
 `c3_generalize.csv` (IoMT-TrafficData, 8 families, every attack recall ≥ 0.93) and `c3_generalize_ciciomt.csv`
-(CICIoMT2024, 5 families, every family AUC ≥ 0.96). Both confirm the specificity of WUSTL physiological spoofing; neither
-is a positive replication of C2 (no public second dataset pairs flows with biometrics under physiological spoofing).
+(CICIoMT2024, 5 families, every family AUC ≥ 0.96). Both confirm the specificity of WUSTL's stealthy MITM spoofing; neither
+is a positive replication of C2 (no public second dataset pairs flows with biometrics under a comparable MITM spoofing attack).
 
 **Leakage fix (important):** the causal temporal features were being rolled over the whole frame before the split (the
 long-run median spans ~200 flows), a subtle cross-partition leak. `contributions._temporal` now computes them *per
@@ -102,6 +102,6 @@ leakage artifact. All C2/C5/C6 numbers and tables were regenerated after the fix
 ## Status
 
 C1-C12 are verified on WUSTL-EHMS-2020. The honest open item for a journal is a true replication of C2 on a second
-dataset that contains physiological spoofing (see the conclusion). Candidates found so far are either availability-attack
+dataset with a comparable stealthy MITM spoofing attack (see the conclusion). Candidates found so far are either availability-attack
 benchmarks (IoMT-TrafficData, CICIoMT2024 - used here only as controls) or raw-waveform integrity benchmarks of a
 different modality (IoMT-SecAlarmBench, which must be rebuilt from PhysioNet/CinC 2015 and has no FL/HE).

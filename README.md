@@ -1,7 +1,7 @@
 # Federated Learning with Homomorphic Encryption for IoMT Anomaly Detection
 
-Code of the paper by Paul Nabti, Illies Douhab, Osman Salem and Ahmed Mehaoua
-([PDF](<a151-douhab final.pdf>)). Five intrusion detectors are compared on WUSTL-EHMS-2020. Three of them are trained
+Code of the prior conference paper by Paul Nabti, Illies Douhab, Osman Salem and Ahmed Mehaoua (presented at IEEE
+HealthCom 2026, not published). Five intrusion detectors are compared on WUSTL-EHMS-2020. Three of them are trained
 by federated learning over K = 5 clients, and the server only ever adds CKKS ciphertexts:
 
 | Model | Training | What a client encrypts at each round |
@@ -71,19 +71,19 @@ flhe contrib generalize --flows /path/to/IoMT-TrafficData/flows   # the second d
 Settings live in the `contributions` block of `configs/paper.yaml`. The claims, all on WUSTL-EHMS-2020 unless stated:
 
 * **C1 — the recall ceiling is two attacks, not one** (`diagnosis`). Data Alteration (45% of the attacks) is detected at
-  recall ~1.0 by *every* model; physiological Spoofing is caught at only 0.11–0.53. The paper's 0.55–0.60 ceiling is
+  recall ~1.0 by *every* model; MITM Spoofing is caught at only 0.11–0.27 under the leakage-free split. The paper's 0.55–0.60 ceiling is
   essentially the Data Alteration share, not a model property. So the paper's reading — that non-linear capacity is what
   lifts recall — is wrong: the MLP just catches a little more spoofing. No prior WUSTL study reports this split.
 * **C2 — causal temporal features recover spoofing** (`temporal`, main contribution). A short rolling window over the
-  flow stream (past and current flows only, so it runs online) lifts spoofing ROC-AUC from 0.59–0.74 to **0.88–0.93**
-  across LR, RF and MLP, and recall at 1% FPR roughly triples. It holds under a leakage-free split (5-fold, mean ± std),
+  flow stream (past and current flows only, so it runs online) lifts spoofing ROC-AUC from 0.59–0.74 to **0.86–0.93**
+  across LR, RF and MLP, and recall at 1% FPR more than doubles. It holds under a leakage-free split (5-fold, mean ± std),
   under severe non-IID clients and under CKKS. It is the temporal *information*, not the model architecture, that breaks
   the ceiling. Figure: `results/contributions/c5_spoofing_recall.png`.
 * **C3 — leakage audit and a leakage-free protocol** (`leakage`, `generalize`). The flag `Flgs=M` alone flags 100% of
   Data Alteration, and `Packet_num` is a counter a tree memorizes under a random split (AUC 0.60 random vs 0.50
   chronological). With both dropped, the *split kind* still decides the headline: random→episode costs the MLP 0.19
   ROC-AUC but the histogram RF only 0.01. A second IoMT dataset (IoMT-TrafficData) is a control: every attack there,
-  ARP spoofing included, is caught at recall ≥ 0.94 from flow features alone — confirming that physiological spoofing is
+  ARP spoofing included, is caught at recall ≥ 0.93 from flow features alone — confirming that WUSTL's stealthy MITM spoofing is
   the genuinely hard, distinct case.
 * **C4 — enriched-vector cost and reproducible encryption** (`exact`). The enriched vector fills the CKKS slots better,
   so its payload tax drops (×18.5 → ×11.3). Rounding every update to a fixed-point grid before encryption makes the
@@ -91,7 +91,7 @@ Settings live in the `contributions` block of `configs/paper.yaml`. The claims, 
   numerical-reproducibility result — rounding alone is **not** a cryptographic (IND-CPA-D) security claim.
 
 **Status.** C1–C4 are verified on WUSTL. For a journal, the open item is a true replication of C2 on a *second dataset
-with physiological spoofing*; the two local datasets are availability-attack benchmarks and serve only as controls.
+with a comparable stealthy MITM spoofing attack*; the two local datasets are availability-attack benchmarks and serve only as controls.
 
 FedAvg and the forest both call `aggregator.sum(vectors)`. `PlainAggregator` and `CKKSAggregator` are interchangeable,
 so two runs with and without encryption differ by nothing else.

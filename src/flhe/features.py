@@ -1,6 +1,6 @@
 """Causal temporal features (contribution C2).
 
-A single physiological-spoofing flow looks almost normal; what gives it away is how it sits in the recent stream of
+A single MITM-spoofing flow looks almost normal; what gives it away is how it sits in the recent stream of
 flows from the same testbed. For a short window of the most recent flows (the current one included, never a future one,
 so the features are causal and computable online), we summarize a few volume and timing columns by their mean, spread,
 deviation from the session's long-run median, and range. Appended to the 36 base features, these lift spoofing detection

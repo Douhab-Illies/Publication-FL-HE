@@ -13,7 +13,7 @@ Using Medical and Network Data: A Comparison Study," IEEE Access, vol. 8, pp. 10
 ## Second-dataset controls (C3), optional, not versioned
 
 Two real IoMT *network* datasets are used only as per-attack difficulty controls (no biometrics, so neither replicates
-the physiological-spoofing case). Both are large and git-ignored; download them by hand and place as below, then run
+the stealthy MITM-spoofing case). Both are large and git-ignored; download them by hand and place as below, then run
 `flhe contrib generalize --flows <path>` (auto-detected).
 
 - **IoMT-TrafficData** — Zenodo DOI 10.5281/zenodo.8116338 (`ML-Based IDS IoMT.zip`). Inside it, the flow-level file is
