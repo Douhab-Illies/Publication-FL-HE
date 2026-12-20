@@ -1,0 +1,3 @@
+features,Params,Chunks,Payload inflation (x),Naive CKKS = plaintext,Grid CKKS = grid plaintext,AUC (grid)
+base (36),4481,2,18.486770810087034,False,True,0.7552372290514784
+enriched,7361,2,11.25550794728977,False,True,0.9399898372112718

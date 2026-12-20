@@ -1,0 +1,91 @@
+fold,features,model,AUC Spoofing
+0,network only,Fed. LR,0.7091334122882216
+0,network only,Fed. RF,0.7597056287567577
+0,network only,Fed. MLP,0.7209642572211513
+0,medical only,Fed. LR,0.5934760632894456
+0,medical only,Fed. RF,0.546698389022958
+0,medical only,Fed. MLP,0.5295226037273975
+0,network+medical (base),Fed. LR,0.6629101153104762
+0,network+medical (base),Fed. RF,0.7617980158867808
+0,network+medical (base),Fed. MLP,0.6050529476766946
+0,+temporal (enriched),Fed. LR,0.9407714454195428
+0,+temporal (enriched),Fed. RF,0.9238737778923009
+0,+temporal (enriched),Fed. MLP,0.9269374092555611
+0,enriched - medical,Fed. LR,0.9396602131781987
+0,enriched - medical,Fed. RF,0.9240298707154997
+0,enriched - medical,Fed. MLP,0.9457596021862906
+0,enriched - network,Fed. LR,0.8865514883326809
+0,enriched - network,Fed. RF,0.856156127510493
+0,enriched - network,Fed. MLP,0.8410256537316094
+1,network only,Fed. LR,0.7209665072114262
+1,network only,Fed. RF,0.751637980297514
+1,network only,Fed. MLP,0.7343138452912783
+1,medical only,Fed. LR,0.27439449537987126
+1,medical only,Fed. RF,0.4093405309823569
+1,medical only,Fed. MLP,0.505883431150917
+1,network+medical (base),Fed. LR,0.5894069487023745
+1,network+medical (base),Fed. RF,0.7239360765385154
+1,network+medical (base),Fed. MLP,0.6861609982784584
+1,+temporal (enriched),Fed. LR,0.9410740406628832
+1,+temporal (enriched),Fed. RF,0.9097870895165667
+1,+temporal (enriched),Fed. MLP,0.8919301391968775
+1,enriched - medical,Fed. LR,0.9451299063035735
+1,enriched - medical,Fed. RF,0.909591214747034
+1,enriched - medical,Fed. MLP,0.9582580084028479
+1,enriched - network,Fed. LR,0.9059585464295085
+1,enriched - network,Fed. RF,0.8655921707596707
+1,enriched - network,Fed. MLP,0.8029553728988387
+2,network only,Fed. LR,0.7257987205374498
+2,network only,Fed. RF,0.7510464041063577
+2,network only,Fed. MLP,0.7322337755467909
+2,medical only,Fed. LR,0.5841831631786529
+2,medical only,Fed. RF,0.39936026872487784
+2,medical only,Fed. MLP,0.44848276122360403
+2,network+medical (base),Fed. LR,0.714679851295503
+2,network+medical (base),Fed. RF,0.7499915079919233
+2,network+medical (base),Fed. MLP,0.5692476080843917
+2,+temporal (enriched),Fed. LR,0.9454907437111962
+2,+temporal (enriched),Fed. RF,0.8919542941254175
+2,+temporal (enriched),Fed. MLP,0.785263535317318
+2,enriched - medical,Fed. LR,0.9453341133400012
+2,enriched - medical,Fed. RF,0.9165131814836481
+2,enriched - medical,Fed. MLP,0.9535487158196674
+2,enriched - network,Fed. LR,0.9099243267724708
+2,enriched - network,Fed. RF,0.8364410937706402
+2,enriched - network,Fed. MLP,0.6760393274329604
+3,network only,Fed. LR,0.6873668601086507
+3,network only,Fed. RF,0.7489263256954644
+3,network only,Fed. MLP,0.7148147091953858
+3,medical only,Fed. LR,0.5608985784152967
+3,medical only,Fed. RF,0.6238931743972167
+3,medical only,Fed. MLP,0.381458086777979
+3,network+medical (base),Fed. LR,0.6405472459469864
+3,network+medical (base),Fed. RF,0.7465921891263742
+3,network+medical (base),Fed. MLP,0.5200604565611053
+3,+temporal (enriched),Fed. LR,0.9278699043246402
+3,+temporal (enriched),Fed. RF,0.9149081031753953
+3,+temporal (enriched),Fed. MLP,0.8498887827413628
+3,enriched - medical,Fed. LR,0.9335177448562018
+3,enriched - medical,Fed. RF,0.910861505995751
+3,enriched - medical,Fed. MLP,0.9310132177434303
+3,enriched - network,Fed. LR,0.8555273551680379
+3,enriched - network,Fed. RF,0.8594463376727076
+3,enriched - network,Fed. MLP,0.7789592631143685
+4,network only,Fed. LR,0.7246248418583753
+4,network only,Fed. RF,0.7544438991590211
+4,network only,Fed. MLP,0.7299753665539624
+4,medical only,Fed. LR,0.5212857830280974
+4,medical only,Fed. RF,0.5466625345362188
+4,medical only,Fed. MLP,0.4878362401649453
+4,network+medical (base),Fed. LR,0.602196933725514
+4,network+medical (base),Fed. RF,0.7258294269298058
+4,network+medical (base),Fed. MLP,0.5862425549950446
+4,+temporal (enriched),Fed. LR,0.9035328121962645
+4,+temporal (enriched),Fed. RF,0.90616505364865
+4,+temporal (enriched),Fed. MLP,0.851759554622197
+4,enriched - medical,Fed. LR,0.9190251146427194
+4,enriched - medical,Fed. RF,0.8967904818658958
+4,enriched - medical,Fed. MLP,0.9200464625670409
+4,enriched - network,Fed. LR,0.8342819175209767
+4,enriched - network,Fed. RF,0.8419109563067039
+4,enriched - network,Fed. MLP,0.7711447700931482

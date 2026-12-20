@@ -1,0 +1,4 @@
+feature,detects,ROC-AUC alone,note
+Flgs=M,Data Alteration,0.745,fires on 100% of Data Alteration flows
+Packet_num (random),time / burst position,0.597,counter memorized
+Packet_num (chronological),time / burst position,0.500,unseen counter range -> useless

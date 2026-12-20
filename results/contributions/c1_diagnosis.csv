@@ -1,0 +1,13 @@
+split,model,Recall (all),Recall Spoofing,Recall Data Alt.,AUC Spoofing,AUC Data Alt.
+random,Fed. LR,0.6,0.215,1.0,0.719,1.0
+random,Fed. RF,0.555,0.126,1.0,0.784,1.0
+random,Fed. MLP,0.758,0.525,1.0,0.867,1.0
+random,Lin. SVM,0.6,0.215,1.0,0.734,1.0
+random,GNB,0.562,0.142,1.0,0.585,0.998
+random,GB (central),0.707,0.425,1.0,0.93,1.0
+episode,Fed. LR,0.59,0.258,1.0,0.633,1.0
+episode,Fed. RF,0.506,0.107,1.0,0.776,1.0
+episode,Fed. MLP,0.56,0.205,1.0,0.534,1.0
+episode,Lin. SVM,0.592,0.268,0.992,0.672,0.991
+episode,GNB,0.518,0.128,1.0,0.589,0.999
+episode,GB (central),0.518,0.128,1.0,0.739,1.0

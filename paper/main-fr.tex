@@ -1,0 +1,620 @@
+%% Version française du manuscrit (IEEE Internet of Things Journal, classe IEEEtran journal).
+%% Compilation : tectonic main-fr.tex  (XeTeX, UTF-8 natif ; BibTeX lancé automatiquement).
+%% Les tableaux de tables-fr/ sont générés par make_tables.py fr ; les figures *_fr par `flhe contrib` / plots.py.
+%% Traduction fidèle de main.tex. Nabti (auteur de nos travaux antérieurs) n'est pas sur cet article, à la demande
+%% de l'auteur principal ; Salem et Mehaoua restent co-auteurs. Les travaux antérieurs (réf. nabti2026flhe) ont été
+%% présentés à IEEE HealthCom 2026 (New York, oct. 2026) mais non publiés : cités « presented at ... ».
+\documentclass[journal]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[french]{babel}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Au-delà du plafond de rappel : des caractéristiques temporelles causales pour\\
+la détection fédérée et respectueuse de la vie privée de l'usurpation\\
+physiologique dans l'Internet des objets médicaux}
+
+\author{Illies~Douhab,~Osman~Salem,~et~Ahmed~Mehaoua%
+\thanks{I. Douhab est à l'Université Paris Cité, Paris, France (courriel : illies.douhab@u-paris.fr).}%
+\thanks{O. Salem est à l'Université Paris Cité, Paris, France (courriel : osman.salem@u-paris.fr).}%
+\thanks{A. Mehaoua est à l'Université Paris Cité, Borelli CNRS UMR 9010, Paris, France, et à Dongguan University of Technology, DGUT, Chine (courriel : ahmed.mehaoua@u-paris.fr).}%
+\thanks{Auteur correspondant : I. Douhab.}}
+
+\markboth{IEEE Internet of Things Journal (Préversion)}%
+{Douhab \MakeLowercase{\textit{et al.}} : Caractéristiques temporelles causales pour la détection fédérée de l'usurpation physiologique}
+
+\maketitle
+
+\begin{abstract}
+Les moniteurs de l'Internet des objets médicaux (IoMT) alimentent directement les décisions cliniques ; les attaques les
+plus dangereuses corrompent donc les données elles-mêmes --- usurpation physiologique et altération des données --- plutôt
+que de mettre un appareil hors service. Sur le jeu de référence WUSTL-EHMS-2020, les détecteurs d'intrusion fédérés sont
+rapportés par des travaux antérieurs~\cite{nabti2026flhe} comme plafonnant à un rappel de 0,55--0,60, ce qui est
+généralement imputé au déséquilibre des classes ou à la capacité des modèles. Nous montrons que cette lecture est fausse et nous levons le véritable verrou. À
+l'aide d'une chaîne respectueuse de la vie privée combinant apprentissage fédéré (FL) et chiffrement homomorphe (HE) CKKS,
+nous décomposons la détection par type d'attaque et constatons que le plafond est un artefact : l'altération des données
+est détectée à un rappel quasi parfait par tous les classifieurs, tandis que l'usurpation physiologique n'est presque
+jamais détectée, si bien que le rappel global ne fait que suivre la part d'altération des données. Nous récupérons ensuite
+l'attaque difficile grâce à des caractéristiques temporelles rétrospectives (\emph{causales}) sur une courte fenêtre de
+flux : l'AUC-ROC de l'usurpation passe de 0,59--0,74 à 0,86--0,93 pour la régression logistique, la forêt aléatoire et le
+perceptron multicouche fédérés, et le rappel sous un budget strict de 1~\% de faux positifs fait plus que doubler (à
+0,27--0,42, même si la plupart des flux usurpés échappent encore à ce budget). Des études d'ablation montrent que le signal
+réside dans la dynamique temporelle du réseau, et non dans les valeurs biométriques ; le gain est statistiquement
+significatif sur cinq graines, résiste à une découpe par épisodes sans fuite avec caractéristiques calculées par partition,
+à une sélection par validation croisée imbriquée, à des clients fortement non-IID, à un prétraitement décentralisé et au
+CKKS, et se transfère à un scénario d'usurpation synthétique indépendant. L'agrégation chiffrée est rendue reproductible au
+bit près par un arrondi en virgule fixe, sous une condition d'arrondi élémentaire que nous énonçons et vérifions
+empiriquement. Une implémentation publique
+reproduit chaque résultat.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Internet des objets médicaux, détection d'intrusion, apprentissage fédéré, chiffrement homomorphe, CKKS, usurpation
+physiologique, fuite de données, caractéristiques temporelles, apprentissage automatique respectueux de la vie privée.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{L}{'}Internet des objets médicaux (IoMT) place des capteurs sur les patients et transmet leurs signes vitaux
+--- électrocardiogrammes, saturation en oxygène, pression artérielle --- vers des systèmes de surveillance et d'aide à la
+décision. Contrairement à un objet connecté générique, dont la valeur tient à sa disponibilité, la valeur d'un capteur
+IoMT tient à l'\emph{authenticité} de sa sortie : un signe vital fabriqué peut induire un diagnostic erroné alors même que
+l'appareil fonctionne parfaitement. Les attaques qui comptent le plus sont donc des attaques d'intégrité ---
+l'\emph{usurpation physiologique}, où des mesures fabriquées sont présentées comme authentiques, et l'\emph{altération des
+données}, où des mesures légitimes sont modifiées en transit --- et non les attaques volumétriques visant la disponibilité
+qui dominent la sécurité de l'IoT grand public et d'entreprise~\cite{hady2020ehms}.
+
+Deux contraintes supplémentaires façonnent tout détecteur pratique. Premièrement, le partage de données brutes de patients
+entre établissements est juridiquement et administrativement encadré par des régimes tels que l'HIPAA et le RGPD --- qui ne
+l'autorisent que sur des bases légales précises et avec des garanties --- de sorte que l'apprentissage fédéré (FL), où des
+hôpitaux entraînent un modèle partagé sans échanger de données brutes~\cite{mcmahan2017fedavg}, est un moyen attrayant
+d'alléger cette charge plutôt qu'une stricte nécessité légale. Deuxièmement, les mises à jour de paramètres échangées en FL
+peuvent elles-mêmes divulguer des données d'entraînement ; l'agrégation sécurisée par chiffrement homomorphe (HE) --- ici le
+schéma CKKS~\cite{cheon2017ckks} --- permet à un serveur semi-honnête de moyenner des mises à jour chiffrées qu'il ne peut
+jamais lire.
+
+Dans ce cadre, le jeu de données WUSTL-EHMS-2020~\cite{hady2020ehms} est devenu un banc d'essai courant, et une observation
+récurrente sur ce banc est un \emph{plafond de rappel} : au seuil de décision par défaut, les détecteurs ne récupèrent
+qu'environ 0,55--0,60 des attaques~\cite{nabti2026flhe}. Les explications habituelles sont le déséquilibre de classes de 87,5~\% du jeu de données ou la
+capacité limitée des modèles. Nos travaux antérieurs~\cite{nabti2026flhe} ont reproduit ce plafond sous une chaîne FL+HE
+complète et ont interprété le seul modèle qui le franchissait (un perceptron multicouche, rappel 0,75) comme la preuve que
+la capacité non linéaire était la clé.
+
+Cet article montre que cette explication est incorrecte et s'attaque au problème sous-jacent. Nos contributions sont :
+\begin{itemize}
+  \item \textbf{Un diagnostic (C1).} Le plafond de rappel est un artefact du moyennage de deux attaques de difficulté très
+    différente. L'altération des données est détectée à un rappel $\approx 1,0$ par \emph{tous} les classifieurs, y compris
+    une borne supérieure centralisée par gradient boosting ; l'usurpation physiologique n'est détectée qu'à 0,11--0,27.
+    Comme l'altération des données représente environ 45~\% des attaques, le rappel global se situe près de cette part quel
+    que soit le modèle. À notre connaissance, aucune étude antérieure sur ce jeu de données ne rapporte cette
+    décomposition par attaque.
+  \item \textbf{Une solution (C2).} Des caractéristiques temporelles causales --- des résumés glissants sur une courte
+    fenêtre de flux passés et courant, calculables en ligne --- font passer l'AUC-ROC de l'usurpation de 0,59--0,74 à
+    0,86--0,93 pour les trois modèles fédérés et font plus que doubler le rappel sous un budget de 1~\% de faux positifs.
+    L'amélioration provient de l'\emph{information} temporelle, et non de la capacité du modèle : un classifieur linéaire
+    gagne autant que le MLP, et des modèles séquentiels profonds réglés ne la rattrapent pas. Elle tient sous une découpe
+    sans fuite, une sélection imbriquée sans biais, cinq graines aléatoires, des clients fortement non-IID, un
+    prétraitement décentralisé et le CKKS, et se transfère à un scénario synthétique indépendant.
+  \item \textbf{Un protocole honnête (C3).} Nous auditons deux sources de fuite livrées avec le jeu de données et montrons
+    que c'est la découpe d'évaluation --- et non le modèle --- qui décide du résultat phare : passer d'une découpe aléatoire
+    à une découpe groupée par épisodes coûte 0,19 d'AUC-ROC au MLP, tandis que la forêt aléatoire par histogrammes ne perd
+    que 0,01. Deux autres réseaux IoMT réels servent de contrôles.
+  \item \textbf{Un chiffrement reproductible (C4).} Arrondir chaque mise à jour sur une grille en virgule fixe avant
+    chiffrement rend le modèle chiffré identique au bit près à son équivalent en clair, supprimant la variance d'une
+    exécution à l'autre des chaînes CKKS. Il s'agit d'un résultat de reproductibilité numérique, et non d'une garantie de
+    sécurité cryptographique.
+\end{itemize}
+Une implémentation publique reproduit chaque tableau et figure.
+
+\section{Travaux connexes}
+\subsection{Détection d'anomalies dans l'IoMT}
+Les premières détections d'intrusion IoMT adaptaient des systèmes à signatures et à règles issus de l'informatique
+d'entreprise, qui généralisent mal aux attaques inédites et exigent un réglage manuel constant. Les détecteurs par
+apprentissage profond ont amélioré la détection des attaques zéro-jour pour le trafic IoT et
+IoMT~\cite{sharma2025aisurvey,bakhsh2023dliot,hizal2024ddos}, et des modèles profonds ou d'ensemble --- y compris des
+architectures à transformeurs --- rapportent de bons scores agrégés sur WUSTL-EHMS-2020 et des données IoMT
+voisines~\cite{judith2023iomt,kumar2025hybrid,alsharaiah2025transformer}, au prix de la complexité du modèle. Une étude
+récente qui sépare les caractéristiques cyber des caractéristiques biomédicales rapporte que les caractéristiques réseau
+portent l'essentiel du signal de détection, les biométries aidant surtout pour l'usurpation~\cite{lui2025cyberbiomedical} ;
+notre ablation (Section~\ref{sec:experiments}) revisite ce point directement et constate que le signal d'usurpation réside
+précisément dans la dynamique \emph{temporelle} des flux réseau. Le banc WUSTL-EHMS-2020~\cite{hady2020ehms} reste la
+référence car il est l'un des rares jeux IoMT à porter des biométries de patients et des attaques d'\emph{intégrité} ---
+usurpation physiologique et altération des données --- plutôt que seulement des attaques de disponibilité. Un fil commun
+est que la détection est rapportée comme un unique chiffre agrégé ; aucun de ces travaux ne la décompose par type
+d'attaque, là même où se cache la défaillance cliniquement critique et où commence notre analyse.
+
+\subsection{Apprentissage fédéré pour la sécurité réseau et IoMT}
+Depuis FedAvg~\cite{mcmahan2017fedavg}, l'apprentissage fédéré est devenu un outil standard pour la détection d'intrusion
+soucieuse de la vie privée ; des états de l'art complets cartographient ses méthodes et ses problèmes ouverts
+d'hétérogénéité statistique et de sécurité~\cite{kairouz2021advances,li2020flchallenges,nguyen2021fliot}. Il a été appliqué
+à la détection d'intrusion pour l'IoT et l'IIoT~\cite{hamdi2023fl,rashid2023fliiot} et spécifiquement pour
+l'IoMT~\cite{begum2024bflids,zaabar2022blockchain}, parfois avec une agrégation inviolable augmentée par chaîne de
+blocs~\cite{begum2024bflids,zaabar2022blockchain}, et des jeux de données dédiés soutiennent aussi bien l'étude centralisée
+que fédérée~\cite{ferrag2022edgeiiot}. Des états de l'art récents spécifiques à l'IoMT désignent toujours la convergence
+sous clients non-IID comme le problème ouvert central~\cite{buyuktanir2025survey}. Ces systèmes rapportent une détection
+compétitive avec les lignes de base centralisées tout en gardant les données brutes chez le client, mais sont presque
+toujours évalués par des métriques agrégées sous une découpe aléatoire entraînement/test. Notre protocole groupé par
+épisodes et par attaque quantifie à quel point ce choix flatte le résultat, et sous quelle hétérogénéité client les gains
+survivent.
+
+\subsection{Chiffrement homomorphe en apprentissage fédéré}
+Les mises à jour de paramètres échangées dans FedAvg peuvent elles-mêmes divulguer des données d'entraînement via des
+attaques par inversion de gradient et par inférence d'appartenance~\cite{wang2024leakage}, ce qui motive une agrégation
+sécurisée --- soit par masquage~\cite{bonawitz2017secagg}, soit par chiffrement. CKKS~\cite{cheon2017ckks}, implémenté dans
+des bibliothèques telles que TenSEAL~\cite{tenseal2021}, prend en charge l'arithmétique approchée sur des réels chiffrés et
+est le choix usuel pour chiffrer les mises à jour de modèle ; des systèmes FL de santé récents s'appuient dessus, pour la
+surveillance par objets portables~\cite{khan2025flhe} et avec apprentissage par transfert~\cite{aljanabi2024ckks}, et des
+protocoles continuent d'en améliorer l'efficacité et la robustesse~\cite{zhao2024superfl}. Une limite connue est que le HE
+approché n'est \emph{pas} IND-CPA-D sûr en général~\cite{li2021indcpad} : un adversaire qui observe de nombreux
+déchiffrements de résultats approchés peut, en principe, retrouver la clé secrète. Nous mesurons donc le coût du CKKS sur
+nos modèles fédérés et rendons l'agrégat chiffré reproductible par arrondi en virgule fixe, tout en précisant clairement
+qu'il s'agit d'un dispositif de reproductibilité numérique et non d'une contre-mesure cryptographique.
+
+\subsection{Fuite d'évaluation et bancs d'essai IoMT}
+Étant une unique session d'enregistrement, WUSTL-EHMS-2020 est sujet à deux raccourcis d'évaluation : des colonnes
+révélatrices d'identité ou d'étiquette (adresses MAC, indicateur de catégorie d'attaque, compteurs de paquets) et
+l'adjacence temporelle entre flux voisins quasi dupliqués --- deux voies classiques vers l'\emph{apprentissage par
+raccourci}~\cite{geirhos2020shortcut}. Plusieurs évaluations antérieures conservent de telles colonnes, ce qui gonfle la
+précision rapportée d'une manière qui a peu à voir avec une discrimination apprise~\cite{judith2023iomt} ; un banc d'essai
+contrefactuel récent isole précisément les attaques d'intégrité pour brider ces raccourcis~\cite{secalarmbench2026}. Des
+bancs IoMT plus larges tels que CICIoMT2024~\cite{ciciomt2024} et IoMT-TrafficData~\cite{iomttrafficdata2023} couvrent de
+nombreux protocoles et familles d'attaques mais visent des menaces de disponibilité et ne portent pas de biométries, de
+sorte qu'ils ne peuvent exhiber le cas de l'usurpation physiologique ; nous les utilisons tous deux comme contrôles
+(Tableaux~\ref{tab:generalize} et~\ref{tab:ciciomt}). Au-delà du retrait des colonnes fuyantes, nous quantifions comment le
+seul type de découpe réordonne les modèles.
+
+\subsection{Positionnement}
+Cet article s'appuie directement sur notre propre chaîne FL+HE antérieure pour ce jeu de données~\cite{nabti2026flhe}, qui
+rapportait le plafond de rappel et y voyait un modèle non linéaire comme la voie de dépassement. Nous révisons cette
+lecture : le plafond est un artefact du mélange d'une attaque triviale et d'une attaque furtive ; la furtive (usurpation
+physiologique) est récupérée par des caractéristiques temporelles causales, pour les modèles fédérés linéaires comme non
+linéaires, sous un protocole sans fuite et sous CKKS ; et l'agrégation chiffrée est rendue reproductible. À notre
+connaissance, aucune étude antérieure sur WUSTL-EHMS-2020 ne combine un diagnostic par attaque, une correction par
+caractéristiques temporelles, un audit de fuite par type de découpe et une agrégation chiffrée reproductible dans une seule
+chaîne respectueuse de la vie privée.
+
+\section{Matériels et méthodes}
+\subsection{Jeu de données et modèle de menace}
+WUSTL-EHMS-2020~\cite{hady2020ehms} a été collecté sur un banc clinique \emph{Enhanced Healthcare Monitoring System} qui
+enregistre, par flux réseau, à la fois des métriques de flux et huit biométries de patients. Il contient 16{,}318 flux
+(12,5~\% d'attaques) de deux types d'homme-du-milieu : l'usurpation (mesures fabriquées) et l'altération des données
+(charges utiles modifiées en transit). Nous supposons un adversaire au niveau réseau qui injecte ou modifie des paquets
+pour tromper la surveillance en aval ; les attaques au niveau du modèle sont hors champ. Suivant~\cite{nabti2026flhe}, nous
+écartons les colonnes révélatrices d'identité et d'étiquette et encodons chaque flux en 36 caractéristiques (29
+caractéristiques numériques standardisées, le standardiseur n'étant ajusté que sur la partition d'entraînement, plus 7
+indicateurs one-hot). D'autres bancs IoMT largement utilisés, tels que CICIoMT2024~\cite{ciciomt2024}, visent des attaques
+de disponibilité et ne portent pas de biométries, de sorte qu'ils n'exposent pas la menace d'usurpation physiologique
+étudiée ici.
+
+\subsection{Chaîne fédérée et chiffrée}
+Trois détecteurs sont entraînés de façon fédérée sur $K{=}5$ clients : régression logistique et MLP à deux couches cachées
+par FedAvg, et forêt aléatoire par agrégation d'histogrammes chiffrée. Un SVM linéaire et un classifieur bayésien naïf
+gaussien sont des lignes de base centralisées. Les clients chiffrent leurs mises à jour avec CKKS ; un serveur semi-honnête
+additionne les chiffrés et ne voit jamais une contribution individuelle, et seul un détenteur de clé distinct --- une
+partie qui détient la clé secrète CKKS, distincte du serveur d'agrégation et supposée ne pas s'entendre avec lui ---
+déchiffre l'agrégat. Cette chaîne reproduit~\cite{nabti2026flhe} ; le présent article y ajoute les composants ci-dessous.
+
+\subsection{Un protocole d'évaluation sans fuite (C3)}\label{sec:methods-leakage}
+WUSTL-EHMS-2020 est une unique session d'enregistrement, de sorte que les flux voisins sont quasi dupliqués. Une découpe
+aléatoire stratifiée place de tels voisins des deux côtés de la frontière entraînement/test et flatte tout modèle. Nous
+(i) écartons donc les deux colonnes qui divulguent l'étiquette --- l'indicateur de flux \texttt{M}, qui marque l'altération
+des données, et \texttt{Packet\_num}, un compteur croissant --- et (ii) évaluons sous une découpe groupée par
+\emph{épisode}, où chaque salve d'attaque, avec le trafic calme qui l'entoure, est maintenue entière d'un seul côté de la
+frontière. Nous la comparons à la découpe aléatoire optimiste et à une découpe chronologique proche du déploiement. Point
+crucial : les caractéristiques temporelles de la Section~\ref{sec:methods-temporal} sont calculées \emph{au sein de chaque
+partition} : la fenêtre glissante d'un client (et la médiane de long terme, qui porte sur $\sim$200 flux) ne couvre que des
+flux de son propre côté de la découpe, de sorte qu'aucune caractéristique d'un flux d'entraînement n'est jamais influencée
+par un flux de test ou l'inverse. Nous vérifions cette isolation par un test unitaire.
+
+\subsection{Caractéristiques temporelles causales (C2)}\label{sec:methods-temporal}
+Un flux usurpé est proche de la normale pris isolément ; ce qui le trahit, c'est sa place dans le flux récent. Pour chaque
+flux, nous prenons une fenêtre des $w{=}10$ derniers flux (le courant inclus, jamais un futur), prise sur les flux
+consécutifs dans l'ordre d'enregistrement au sein de chaque partition (Section~\ref{sec:methods-leakage}), et résumons neuf
+colonnes de volume et de temporisation inter-paquets par leur moyenne, écart-type, écart à une médiane de long terme, minimum et
+maximum, après une transformation $\log(1{+}x)$. Cela ajoute $9\times5=45$ caractéristiques aux 36 caractéristiques de
+base. Comme chaque statistique est rétrospective, les caractéristiques sont calculables en ligne et ne révèlent aucune
+donnée brute au-delà de ce qu'un client contribue déjà.
+
+\subsection{Agrégation chiffrée reproductible (C4)}
+CKKS injecte un bruit frais à chaque appel, si bien que deux exécutions chiffrées de même graine diffèrent, ce qui est la
+source de la variance d'une exécution à l'autre rapportée pour les modèles non convexes~\cite{nabti2026flhe}. Nous
+arrondissons chaque mise à jour client, ainsi que la somme déchiffrée, sur une grille en virgule fixe de pas $\Delta=2^{-b}$
+(ici $b{=}20$). Chaque valeur arrondie est alors un multiple entier de $\Delta$, donc la somme exacte $S$ sur les clients
+l'est aussi ; CKKS renvoie $S+\varepsilon$ avec un bruit additif borné par $\delta=\max|\varepsilon|$, et arrondir le
+résultat déchiffré à la grille récupère $S$ exactement si et seulement si
+\begin{equation}\label{eq:repro}
+\delta < \Delta/2 = 2^{-(b+1)}.
+\end{equation}
+Ainsi le modèle chiffré est identique au bit près au modèle en clair tant que la grille est plus grossière que le double du
+bruit CKKS ; une grille trop fine (un $b$ trop grand) le casse. Nous mesurons $\delta$ et le point de rupture à la
+Section~\ref{sec:c9} et montrons que $b{=}20$ satisfait~\eqref{eq:repro} avec une large marge. Nous insistons : il s'agit
+d'un dispositif de reproductibilité numérique, et \emph{non} d'une défense contre les attaques IND-CPA-D~\cite{li2021indcpad}.
+
+\section{Expériences et résultats}\label{sec:experiments}
+Tous les résultats portent sur les données de test réservées de WUSTL-EHMS-2020, sauf mention contraire. L'AUC-ROC et la
+précision moyenne (AP) sont indépendantes du seuil ; le rappel est au seuil par défaut, sauf lorsqu'un budget de faux
+positifs est indiqué.
+
+\subsection{C1 : le plafond de rappel, ce sont deux attaques, pas une}
+Le Tableau~\ref{tab:diagnosis} décompose la détection par type d'attaque sous la découpe sans fuite. Chaque classifieur
+récupère la quasi-totalité des flux d'altération des données (rappel $\approx 1,0$) mais presque aucun flux d'usurpation
+(rappel 0,11--0,27), et un fort modèle centralisé par gradient boosting ne fait pas mieux sur l'usurpation. L'altération
+des données représente 45~\% des attaques, de sorte que le rappel global se situe près de cette valeur pour tous les
+modèles. Le plafond n'est donc ni un artefact de seuil lié au déséquilibre de classes, ni une limite de capacité : c'est
+l'arithmétique du mélange d'une attaque triviale avec une attaque presque invisible. Cela révise directement la lecture
+de~\cite{nabti2026flhe} : l'avantage apparent du MLP tient simplement à ce qu'il capte un peu plus d'usurpation.
+
+\begin{table}[!t]
+\centering
+\caption{C1 : détection par attaque sous la découpe sans fuite (épisodes). GB* est une borne supérieure centralisée par
+gradient boosting. Le rappel global suit la part d'altération des données ($\approx$45~\%), pas le modèle.}
+\label{tab:diagnosis}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c1_diagnosis}}
+\end{table}
+
+\subsection{C2 : les caractéristiques temporelles causales récupèrent l'usurpation}
+Le Tableau~\ref{tab:temporal} rapporte des résultats sur cinq plis, groupés par épisodes, les caractéristiques temporelles
+étant calculées \emph{au sein de} chaque partition pour qu'aucune fenêtre ne traverse la frontière entraînement/test
+(Section~\ref{sec:methods-leakage}). Les caractéristiques enrichies font passer l'AUC-ROC de l'usurpation de 0,59--0,74 à
+0,86--0,93 pour les trois modèles fédérés et portent l'AUC-ROC globale au-dessus de 0,92, tandis que le rappel sous un
+budget de 1~\% de faux positifs fait plus que doubler (Fig.~\ref{fig:spoofing}). Surtout, le gain ne tient pas à la
+capacité du modèle : la régression logistique linéaire atteint une AUC-ROC d'usurpation de 0,93, égalant ou dépassant le
+MLP, de sorte que c'est l'\emph{information} temporelle qui brise le plafond. Le gain tient sous forte asymétrie
+d'étiquettes non-IID ($\alpha{=}0,5$) sur les cinq plis (Section~\ref{sec:c6}) ; et comme l'agrégation CKKS arrondie sur
+grille est identique au bit près à son équivalent en clair (Éq.~\eqref{eq:repro}), le détecteur chiffré atteint exactement
+l'AUC-ROC d'usurpation du modèle en clair.
+
+\begin{table}[!t]
+\centering
+\caption{C2 : caractéristiques de base vs enrichies, découpe sans fuite sur cinq plis (moyenne\,$\pm$\,écart-type).
+L'enrichissement récupère l'attaque difficile pour chaque modèle fédéré.}
+\label{tab:temporal}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c2_temporal}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\columnwidth]{../results/contributions/c5_spoofing_recall_fr}
+\caption{C2 : AUC-ROC de l'usurpation, caractéristiques de base vs enrichies, par modèle fédéré (moyenne sur les plis sans
+fuite).}
+\label{fig:spoofing}
+\end{figure}
+
+\subsection{C3 : audit de fuite et protocole}
+Le Tableau~\ref{tab:leaking} montre les deux colonnes livrées qui divulguent l'étiquette : l'indicateur \texttt{M} seul
+sépare l'altération des données (AUC-ROC 0,75, déclenché sur 100~\% de tels flux), et le compteur \texttt{Packet\_num}
+n'est prédictif que tant que le test réutilise les plages de compteurs vues à l'entraînement (AUC-ROC 0,60 sous découpe
+aléatoire, 0,50 sous découpe chronologique). Les deux colonnes retirées, le type de découpe décide encore du résultat phare
+(Tableau~\ref{tab:inflation}) : d'une découpe aléatoire à une découpe par épisodes, le MLP perd 0,19 d'AUC-ROC, alors que
+la forêt aléatoire par histogrammes ne perd que 0,01. La robustesse à la fuite d'évaluation, comme la robustesse au bruit
+de chiffrement et à l'asymétrie client, suit le mécanisme d'agrégation plutôt que la convexité du modèle. En contrôle, sur
+deux autres réseaux IoMT réels --- IoMT-TrafficData~\cite{iomttrafficdata2023} (huit familles d'attaques,
+Tableau~\ref{tab:generalize}) et CICIoMT2024~\cite{ciciomt2024} (cinq familles, Tableau~\ref{tab:ciciomt}) --- chaque
+attaque de couche réseau est captée à partir des seules caractéristiques de flux : toutes les familles atteignent une
+AUC-ROC $\geq 0,96$, avec un rappel au seuil par défaut $\geq 0,93$ sur IoMT-TrafficData et $\geq 0,80$ sur CICIoMT2024 (où
+l'usurpation ARP est la plus dure au seuil par défaut tout en restant quasi parfaitement séparable, AUC 0,97--0,99). Aucune
+ne ressemble à l'usurpation physiologique de WUSTL (AUC-ROC de base 0,59--0,74), confirmant que c'est un cas véritablement
+distinct et plus difficile, propre à la surveillance biométrique.
+
+\begin{table}[!t]
+\centering
+\caption{C3 : colonnes livrées qui divulguent l'étiquette (AUC-ROC isolée ; découpe aléatoire sauf indication).}
+\label{tab:leaking}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c3_leaking}}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{C3 : AUC-ROC par type de découpe, colonnes fuyantes retirées. $\Delta$ est la chute aléatoire$\to$épisodes.}
+\label{tab:inflation}
+\input{tables-fr/c3_inflation}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{C3 (contrôle) : difficulté par attaque sur IoMT-TrafficData (MLP fédéré), huit familles d'attaques. Aucun
+équivalent physiologique furtif n'existe ; toutes les attaques sont faciles au niveau flux.}
+\label{tab:generalize}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c3_generalize}}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{C3 (contrôle) : difficulté par attaque sur CICIoMT2024 (MLP fédéré), familles d'attaques agrégées. Chaque famille
+se classe quasi parfaitement (AUC $\geq 0,97$) ; l'usurpation ARP est la plus dure au seuil par défaut mais reste nettement
+séparable.}
+\label{tab:ciciomt}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c3_generalize_ciciomt}}
+\end{table}
+
+\subsection{C4 : agrégation chiffrée reproductible}
+Le Tableau~\ref{tab:exact} oppose les mises à jour MLP de base et enrichie. L'agrégation CKKS naïve n'est pas reproductible
+--- deux exécutions chiffrées de même graine diffèrent --- tandis que l'arrondi sur grille rend le modèle chiffré identique
+au bit près au modèle en clair dans les deux cas. La mise à jour enrichie remplit aussi mieux les emplacements du chiffré,
+réduisant l'inflation de charge utile de $18,5\times$ à $11,3\times$. Nous rappelons que l'arrondi sur grille est un
+dispositif de reproductibilité numérique, et non une contre-mesure IND-CPA-D~\cite{li2021indcpad}.
+
+\begin{table}[!t]
+\centering
+\caption{C4 : chiffrement de la mise à jour MLP de base vs enrichie, et reproductibilité par arrondi sur grille.}
+\label{tab:exact}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c4_exact}}
+\end{table}
+
+\subsection{Ablation et significativité}\label{sec:ablation}
+Pour établir \emph{pourquoi} les caractéristiques enrichies fonctionnent, nous ablatons la taille de fenêtre et les groupes
+de caractéristiques, et testons la significativité du gain, le tout sur la découpe sans fuite à cinq plis.
+
+\textbf{Taille de fenêtre.} Le Tableau~\ref{tab:window} balaie la longueur de la fenêtre glissante. Le signal d'usurpation
+apparaît dès une fenêtre de trois flux, culmine à dix flux pour les trois modèles fédérés (la valeur utilisée partout),
+puis se dégrade pour des fenêtres plus longues, car une longue fenêtre moyenne la salve qui trahit un épisode d'usurpation
+et la ramène dans le bruit de fond (Fig.~\ref{fig:window}). Le rappel sous un budget de 1~\% de faux positifs suit la même
+courbe, culminant à la fenêtre de dix flux (0,42, 0,27 et 0,32 pour LR, RF et MLP). Cela justifie la fenêtre de dix ; une
+validation croisée imbriquée confirme ce choix sans biais (Section~\ref{sec:c7}).
+
+\begin{table}[!t]
+\centering
+\caption{AUC-ROC de l'usurpation vs longueur de fenêtre temporelle (moyenne sur cinq plis ; « base » = aucune
+caractéristique temporelle).}
+\label{tab:window}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c5_window}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.82\columnwidth]{../results/contributions/c5_window_curve_fr}
+\caption{AUC-ROC de l'usurpation vs longueur de fenêtre temporelle (0 = caractéristiques de base). Le gain monte
+fortement dès une fenêtre de trois flux, culmine à dix, puis décroît à mesure que les fenêtres plus longues moyennent la
+salve.}
+\label{fig:window}
+\end{figure}
+
+\textbf{Groupes de caractéristiques.} Le Tableau~\ref{tab:groups} sépare les caractéristiques de flux réseau, les huit
+biométries de patients et le bloc temporel. Deux constats ressortent. D'abord, les biométries seules sont proches du hasard
+pour l'usurpation (AUC-ROC 0,47--0,51) : c'est attendu, car une attaque d'usurpation fabrique précisément ces valeurs
+biométriques, qui ne peuvent donc la trahir. Ensuite, retirer les biométries de l'ensemble enrichi laisse la performance au
+moins inchangée --- pour les modèles linéaire et forêt (0,93 et 0,91, à peu près stables), et pour le MLP elle monte de
+0,86 à 0,94 ; nous l'interprétons prudemment, comme une seule ablation sur un jeu à session unique, compatible avec des
+biométries fabriquées jouant le rôle d'un bruit que le MLP devrait sinon ajuster. Retirer les caractéristiques réseau, en
+revanche, fait nettement chuter la performance. Le signal d'usurpation réside donc dans la \emph{dynamique temporelle des flux réseau}, et non dans les mesures
+elles-mêmes --- un détecteur doit observer comment le flux se comporte, non se fier à ce qu'il rapporte.
+
+\begin{table}[!t]
+\centering
+\caption{AUC-ROC de l'usurpation par groupe de caractéristiques (moyenne sur cinq plis). Le bloc temporel réseau porte
+le signal ; les biométries non.}
+\label{tab:groups}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c5_groups}}
+\end{table}
+
+\textbf{Significativité.} Le Tableau~\ref{tab:sig} rapporte l'amélioration enrichi-moins-base de l'AUC-ROC d'usurpation,
+appariée sur les cinq plis. Le gain est de 0,17--0,29 d'AUC-ROC avec des intervalles de confiance à 95~\% bien au-dessus de
+zéro, et un test $t$ apparié donne $p\!\leq\!10^{-3}$ pour chaque modèle. À cinq plis, le test des rangs signés de Wilcoxon
+est bloqué à sa plus petite valeur atteignable $p=0,0625$ (les cinq différences partagent le même signe) ; répéter
+l'expérience sur cinq graines le décroche de ce plancher à $p=6\times10^{-8}$ (Section~\ref{sec:c10}), confirmant que
+l'amélioration est cohérente plutôt qu'un artefact de sélection de plis.
+
+\begin{table}[!t]
+\centering
+\caption{AUC-ROC d'usurpation enrichie vs base, appariée sur les cinq plis sans fuite.}
+\label{tab:sig}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c5_sig}}
+\end{table}
+
+\textbf{Les modèles séquentiels font-ils mieux ?} Si le gain est vraiment de l'information temporelle et non de l'ingénierie
+de caractéristiques, un réseau qui apprend directement les dépendances temporelles devrait l'égaler. Nous entraînons quatre
+modèles séquentiels centralisés --- GRU, LSTM, un CNN 1-D et un TCN causal dilaté --- sur les caractéristiques de flux brutes
+standardisées, sur la même fenêtre de dix flux et les mêmes plis sans fuite, et les comparons à un fort ensemble tabulaire
+(XGBoost) et à nos propres modèles, tous deux sur les statistiques causales faites main (Tableau~\ref{tab:baselines}). Pour
+être équitable envers les concurrents, la capacité et le taux d'apprentissage de chaque modèle séquentiel sont réglés par
+pli sur une partition de validation interne (jamais le test). Le résultat est sans ambiguïté : même après cette recherche,
+les modèles séquentiels n'atteignent que 0,65--0,72 d'AUC-ROC d'usurpation, alors qu'un modèle linéaire à 82 paramètres sur
+les statistiques causales atteint 0,932 --- égalé par XGBoost sur les mêmes caractéristiques. À cette échelle de données, les statistiques conçues exposent le signal que les modèles séquentiels de
+bout en bout échouent à extraire des fenêtres brutes, avec des ordres de grandeur de paramètres en moins et un temps
+d'entraînement comparable ou inférieur. C'est la représentation, et non l'architecture, qui brise le plafond.
+
+\begin{table}[!t]
+\centering
+\caption{Modèles séquentiels profonds sur fenêtres brutes vs statistiques causales peu coûteuses (moyenne sur cinq
+plis). « Params » compte les poids réseau ou linéaires ; pour XGBoost, le nombre d'arbres.}
+\label{tab:baselines}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c5_baselines}}
+\end{table}
+
+\subsection{Considérations opérationnelles}\label{sec:c6}
+Trois vérifications portent sur le comportement de la méthode en pratique.
+
+\textbf{Hétérogénéité sur chaque pli.} Répéter l'exécution enrichie sous forte asymétrie d'étiquettes non-IID
+($\alpha{=}0,5$) sur les cinq plis sans fuite laisse l'AUC-ROC d'usurpation quasi inchangée : la
+RL fédérée passe de $0,932{\pm}0,017$ (IID) à $0,929{\pm}0,015$, et le MLP fédéré de $0,861{\pm}0,053$ à
+$0,852{\pm}0,060$. Le gain n'est pas un artefact d'une partition client commode.
+
+\textbf{Seuils choisis honnêtement.} Le Tableau~\ref{tab:threshold} choisit le seuil de décision de chaque modèle sur une
+partition de validation découpée dans les épisodes d'entraînement --- jamais sur le test --- en maximisant le $F_1$ de
+validation. Le seuil ajusté porte la précision de test d'environ 0,61 à 0,85 et le $F_1$ de 4 à 6 points au-dessus du
+défaut 0,5, confirmant que le choix du seuil est un levier réel et déployable et que nos autres chiffres à 0,5 sont
+conservateurs.
+
+\begin{table}[!t]
+\centering
+\caption{Seuil de décision par défaut vs ajusté sur validation (métriques de test moyennes sur cinq plis ; seuil entre
+parenthèses).}
+\label{tab:threshold}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c6_threshold}}
+\end{table}
+
+\textbf{Latence de détection.} Le rappel par flux sous-estime la détection opérationnelle, car une attaque d'usurpation est
+un \emph{épisode} de nombreux flux et un seul doit déclencher une alerte. En mesurant, dans chacun des 46 épisodes
+d'usurpation des plis de test sans fuite (longueur médiane 24 flux), combien de flux s'écoulent avant que le MLP fédéré
+enrichi ne déclenche pour la première fois sous un budget de 1~\% de faux positifs : 98~\% des épisodes (45 sur 46) sont
+détectés, et la première alerte arrive après une médiane d'un flux. Ainsi, si un budget strict par flux manque la plupart
+des flux d'usurpation pris isolément (Section~\ref{sec:experiments}, C2), au niveau de l'épisode 45 attaques sur 46
+déclenchent une alerte. Ceci ne mesure que la latence de détection : nous n'avons pas mesuré de taux de fausses alertes par
+épisode correspondant (la fréquence à laquelle un épisode bénin déclenche une alerte), de sorte que cela renseigne sur la
+rapidité d'apparition des attaques détectées, non sur la précision au niveau de l'épisode (voir Menaces à la validité).
+
+\subsection{Validation croisée imbriquée}\label{sec:c7}
+Pour écarter tout biais de sélection d'hyperparamètres, nous re-sélectionnons la fenêtre temporelle ($\in\{3,5,10,20,50\}$)
+et le seuil de décision sur trois plis internes par épisodes de chaque ensemble d'entraînement externe, et ne rapportons
+que sur le test externe intact (Tableau~\ref{tab:nested}). La fenêtre 10 est choisie dans chacun des cinq plis pour les
+trois modèles, et l'estimation imbriquée sans biais égale le résultat à fenêtre fixe --- le choix antérieur n'était donc
+pas un ajustement optimiste aux plis rapportés.
+
+\begin{table}[!t]
+\centering
+\caption{Validation croisée imbriquée. Fenêtre et seuil sont sélectionnés sur les plis internes ; les métriques sont
+sur le seul test externe (moyenne sur cinq plis). « Fenêtre » est la valeur choisie (identique sur tous les plis).}
+\label{tab:nested}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c7_nested}}
+\end{table}
+
+\subsection{Prétraitement décentralisé}\label{sec:decentralized}
+Une critique légitime est que le standardiseur, les poids de classes et les seuils de coupure de la forêt aléatoire étaient
+ajustés sur les données d'entraînement regroupées. Les deux premiers sont des sommes additives de statistiques suffisantes
+par client (somme, somme des carrés et effectif pour le standardiseur ; effectifs de classes pour les poids), donc
+reconstruits \emph{exactement} sans pooler de données brutes et portés par la même agrégation CKKS additive que les mises à
+jour du modèle. Seuls les seuils de la RF demandent une approximation --- chaque client quantile ses propres lignes et le
+serveur moyenne les quantiles. Le Tableau~\ref{tab:decentralized} montre que le standardiseur et les poids égalent les
+valeurs poolées à l'erreur de virgule flottante près, et que les seuils RF fédérés ne coûtent rien de mesurable. Aucune
+étape de prétraitement ne pole de données brutes.
+
+\begin{table}[!t]
+\centering
+\caption{Prétraitement sans pooler les données brutes des clients (cinq plis).}
+\label{tab:decentralized}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c8_decentralized}}
+\end{table}
+
+\subsection{Condition de reproductibilité CKKS}\label{sec:c9}
+L'équation~\eqref{eq:repro} prédit une agrégation chiffrée identique au bit près exactement tant que $\delta<2^{-(b+1)}$.
+En balayant $b$ sur une mise à jour réaliste pour $K{=}5$ clients (Tableau~\ref{tab:repro}), le bruit CKKS mesuré est
+$\delta\approx2\times10^{-8}$ et à peu près constant, et le prédicteur théorique coïncide avec l'identité bit à bit observée
+sur \emph{chaque} ligne : la reproductibilité tient jusqu'à $b{=}24$ et se rompt à $b{=}26$, précisément là où le demi-pas
+passe sous le bruit. Le $b{=}20$ configuré se situe bien dans la région sûre (marge $\approx24\times$) tout en préservant
+environ six décimales de précision du modèle.
+
+\begin{table}[!t]
+\centering
+\caption{L'agrégation CKKS arrondie sur grille est identique au bit près au clair ssi le bruit est sous le demi-pas
+($\delta<\Delta/2$). Le prédicteur coïncide partout avec l'observation.}
+\label{tab:repro}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c9_repro}}
+\end{table}
+
+\subsection{Robustesse multi-graines}\label{sec:c10}
+Répéter la comparaison enrichi-vs-base sur cinq graines aléatoires --- de sorte que l'affectation des plis, la partition
+client et l'initialisation de FedAvg changent toutes --- donne 25 mesures appariées par modèle (Tableau~\ref{tab:multiseed}).
+Le gain enrichi est stable entre graines et chaque intervalle de confiance à 95~\% est bien au-dessus de zéro. Comme les 25
+mesures ne sont pas indépendantes --- les plis réutilisent des données d'entraînement qui se recouvrent --- un test $t$
+apparié naïf sous-estime la variance ; nous rapportons donc le test $t$ rééchantillonné corrigé de Nadeau--Bengio avec le
+facteur de correction $k$-plis standard $\rho=1/(k{-}1)$ : il donne $p\!\leq\!10^{-9}$ pour les trois modèles. Le test des
+rangs signés de Wilcoxon, sans hypothèse de loi, renvoie $p=6\times10^{-8}$ --- décroché du plancher à cinq plis du tableau
+mono-graine ; nous le traitons comme un contrôle indicatif, vu la même non-indépendance.
+
+\begin{table}[!t]
+\centering
+\caption{Robustesse multi-graines (5 graines $\times$ 5 plis = 25 mesures appariées par modèle). $\Delta$ est
+l'amélioration enrichi$-$base de l'AUC-ROC d'usurpation ; $p$ (corr.\ $t$) est le test $t$ rééchantillonné corrigé de
+Nadeau--Bengio et $p$ (W) le test des rangs signés de Wilcoxon (indicatif, voir texte).}
+\label{tab:multiseed}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c10_multiseed}}
+\end{table}
+
+\subsection{Coût opérationnel}\label{sec:opcost}
+En mono-thread, sur 25 tours FedAvg et cinq clients, l'extraction des caractéristiques coûte $3,2\,\mu$s par flux et
+l'inférence est négligeable ($\leq0,11\,\mu$s/flux) ; les modèles sont minuscules en mémoire (Tableau~\ref{tab:opcost}). Le
+chiffrement domine le coût par tour (8--18\,ms, déchiffrement sous 2\,ms). Un effet qu'il faut énoncer clairement : la RL à
+82 paramètres remplit peu un chiffré CKKS, donc sa communication est bien moins efficace (inflation $505\times$) que celle
+du MLP plus gros ($11,3\times$) --- sous chiffrement, un très petit modèle n'est pas automatiquement le moins coûteux à
+fédérer.
+
+\begin{table}[!t]
+\centering
+\caption{Profil de coût opérationnel de la chaîne enrichie (mono-thread).}
+\label{tab:opcost}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c11_opcost}}
+\end{table}
+
+\subsection{Validation synthétique indépendante}\label{sec:c12}
+Aucun jeu public n'apparie flux réseau et biométries sous usurpation physiologique ; pour tester si le \emph{mécanisme} se
+transfère à un autre processus générateur de données, nous construisons un scénario synthétique transparent et reproductible
+par graine : les flux \emph{normaux} réels de WUSTL portent des salves synthétiques d'homme-du-milieu qui régularisent la
+temporisation inter-paquets (chaque flux reste dans la plage normale ; seule la dynamique de courte fenêtre change), les
+biométries laissées intactes et $10,5\%$ de flux d'attaque. Le générateur est fixé avant toute mesure de détection. Le
+Tableau~\ref{tab:synthetic} montre que les caractéristiques temporelles relèvent de nouveau fortement l'AUC-ROC d'usurpation
+(RL fédérée $0,64\!\to\!0,89$, MLP fédéré $0,71\!\to\!0,91$) sur ces données générées indépendamment, soutenant le
+mécanisme plutôt que les chiffres exacts. Ce sont des données synthétiques clairement étiquetées, jamais présentées comme une
+mesure réelle.
+
+\begin{table}[!t]
+\centering
+\caption{Scénario de validation synthétique indépendante, AUC-ROC d'usurpation base vs enrichie (cinq plis sans fuite).}
+\label{tab:synthetic}
+\resizebox{\columnwidth}{!}{\input{tables-fr/c12_synthetic}}
+\end{table}
+
+\section{Discussion}
+Trois leçons pratiques s'ensuivent. Premièrement, \emph{rapporter la détection par type d'attaque} : un rappel agrégé sur un
+jeu de données qui mélange une attaque triviale et une attaque furtive masque précisément la défaillance qui importe pour la
+sécurité des patients. Deuxièmement, \emph{le problème difficile est la représentation, non l'architecture} : une fois la
+dynamique récente du flux exposée au modèle, même un classifieur linéaire détecte l'usurpation, et cela se transfère
+inchangé à travers le FL et le CKKS. Troisièmement, \emph{évaluer honnêtement} : sur un jeu à session unique, une découpe
+aléatoire et quelques colonnes fuyantes peuvent déplacer le meilleur modèle apparent de 0,19 d'AUC-ROC.
+
+\textbf{Menaces à la validité et limites.} Plusieurs points bornent nos affirmations, que nous énonçons clairement.
+\emph{(i) Confidentialité partielle.} Les clients sont simulés sur une seule machine. Le prétraitement est désormais
+décentralisé (Section~\ref{sec:decentralized}) : le standardiseur et les poids de classes sont reconstruits exactement à partir de statistiques
+suffisantes par client, et les seuils RF à partir de quantiles par client moyennés, de sorte qu'aucune étape ne pole de
+données brutes. Une confidentialité de bout en bout exigerait encore que ces agrégations elles-mêmes s'exécutent sous
+chiffrement, et nous ne prétendons pas que le CKKS offre une sécurité IND-CPA-D --- la chaîne réduit donc, sans l'éliminer,
+la confiance placée dans le serveur. \emph{(ii) Écart opérationnel.} Même avec les caractéristiques enrichies, sous un
+budget strict de 1~\% de faux positifs, la majorité des flux d'usurpation pris isolément restent non détectés (rappel
+0,27--0,42) ; au niveau de l'\emph{épisode}, 45 attaques sur 46 déclenchent une alerte (Section~\ref{sec:c6}), bien que
+nous n'ayons pas mesuré de taux de fausses alertes par épisode correspondant, et aux volumes de trafic hospitalier un taux
+de 1~\% de faux positifs par flux représente une lourde charge d'alertes en valeur absolue : la méthode est une aide à la
+détection, non une garantie de sécurité. \emph{(iii) Validité externe.} Notre résultat principal repose sur un
+unique jeu à session unique, de sorte que les caractéristiques temporelles peuvent en partie épouser un comportement propre
+au scénario. Le protocole à cinq plis sans fuite avec caractéristiques par partition, la sélection imbriquée et la
+répétition sur cinq graines gardent contre les formes les plus évidentes de ce biais, et le scénario synthétique
+(Section~\ref{sec:c12}) montre que le mécanisme se transfère à un autre processus générateur --- mais des données synthétiques ne sont pas une vraie
+seconde mesure. Une recherche systématique n'a trouvé aucun banc public qui, comme WUSTL-EHMS-2020, apparie des flux réseau
+à des biométries sous usurpation physiologique : les alternatives existantes sont soit des bancs de flux d'attaques de
+disponibilité (utilisés ici seulement en contrôle), soit des bancs d'intégrité sur formes d'onde brutes d'une modalité
+différente~\cite{secalarmbench2026}. Un vrai second jeu de données --- idéalement en portant la méthode vers de tels bancs
+sur formes d'onde, ou en collectant un banc au niveau flux --- reste le principal travail futur et une lacune persistante du
+domaine.
+
+\section{Conclusion}
+Le plafond de rappel des détecteurs d'intrusion IoMT fédérés sur WUSTL-EHMS-2020 n'est pas une loi du déséquilibre de
+classes ni de la capacité des modèles ; c'est la moyenne d'une attaque triviale et d'une attaque presque invisible. Des
+caractéristiques temporelles causales récupèrent l'invisible --- l'usurpation physiologique --- portant son AUC-ROC à
+0,86--0,93 pour les modèles fédérés linéaires et non linéaires, et le gain est statistiquement significatif sur cinq graines
+et tient sous une évaluation sans fuite à caractéristiques par partition, une sélection imbriquée sans biais, une forte
+hétérogénéité client, un prétraitement décentralisé et le chiffrement CKKS, et se transfère à un scénario synthétique
+indépendant. L'ablation montre qu'il provient de la dynamique temporelle des flux réseau plutôt que des valeurs
+biométriques. Avec un protocole d'évaluation honnête et une
+agrégation chiffrée reproductible, cela fait passer une attaque critique pour la sécurité des patients de presque
+indétectable vers détectable, au sein d'une chaîne fédérée qui garde les données brutes chez le client --- tout en laissant,
+comme les limites le précisent, l'écart de détection résiduel et le prétraitement partiellement centralisé à combler.
+
+\section*{Reproductibilité}
+Chaque tableau et la figure sont produits par une implémentation publique disponible à
+\url{https://github.com/<a-completer>/flhe-iomt} : \texttt{flhe contrib} écrit les CSV sous
+\texttt{results/contributions/}, et \texttt{paper/make\_tables.py} les transforme en les tableaux de cet article. La version
+exacte du jeu de données et le prétraitement, les découpes à cinq plis sans fuite et les paramètres CKKS sont tous fixés par
+graine dans ce dépôt.
+
+\section*{Remerciements}
+\textcolor{gray}{[À compléter : financement et remerciements éventuels. Confirmer l'accord des co-auteurs avant soumission.]}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
