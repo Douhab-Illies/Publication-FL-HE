@@ -1,7 +1,21 @@
-# Federated Learning with Homomorphic Encryption for IoMT Anomaly Detection
+# Temporal Flow Features for Federated Detection of MITM Spoofing in the IoMT
 
-Code of the prior conference paper by Paul Nabti, Illies Douhab, Osman Salem and Ahmed Mehaoua (presented at IEEE
-HealthCom 2026, not published). Five intrusion detectors are compared on WUSTL-EHMS-2020. Three of them are trained
+Code and reproducible results for two linked pieces of work:
+
+- **Journal manuscript (under review, IEEE Internet of Things Journal)** — *"Beyond the Recall Ceiling: Temporal Flow
+  Features for Federated Detection of Man-in-the-Middle Spoofing in the Internet of Medical Things,"* by **Illies Douhab,
+  Osman Salem and Ahmed Mehaoua** (Université Paris Cité; A. Mehaoua also Borelli CNRS UMR 9010 and Dongguan University
+  of Technology). Sources in [`paper/`](paper/) (English `main.tex`, French `main-fr.tex`).
+- **Prior conference study** it builds on and revises — by **Paul Nabti, Illies Douhab, Osman Salem and Ahmed Mehaoua**,
+  presented at **IEEE HealthCom 2026 (not published)**. This repository reproduces it, then diagnoses and extends it.
+  Paul Nabti is an author of the conference study and is **not** an author of the journal manuscript.
+
+For how to cite, see [`CITATION.cff`](CITATION.cff). For environment, seeds and the one-command rebuild, see
+[`REPRODUCIBILITY.md`](REPRODUCIBILITY.md). For every data source and its honesty caveats, see [`DATASETS.md`](DATASETS.md).
+
+## The conference reproduction
+
+Five intrusion detectors are compared on WUSTL-EHMS-2020. Three of them are trained
 by federated learning over K = 5 clients, and the server only ever adds CKKS ciphertexts:
 
 | Model | Training | What a client encrypts at each round |
@@ -90,11 +104,32 @@ Settings live in the `contributions` block of `configs/paper.yaml`. The claims, 
   encrypted MLP **bit-identical** to the plaintext one, fixing the run-to-run variance of the original paper. This is a
   numerical-reproducibility result — rounding alone is **not** a cryptographic (IND-CPA-D) security claim.
 
-**Status.** C1–C4 are verified on WUSTL. For a journal, the open item is a true replication of C2 on a *second dataset
-with a comparable stealthy MITM spoofing attack*; the two local datasets are availability-attack benchmarks and serve only as controls.
+**Status.** C1–C4 are verified on WUSTL. The journal open item — an independent replication of C2 on traffic with a
+comparable stealthy MITM attack — is addressed by the [testbed](#independent-testbed) below; the two external network
+datasets are availability-attack benchmarks and serve only as per-attack difficulty controls.
 
 FedAvg and the forest both call `aggregator.sum(vectors)`. `PlainAggregator` and `CKKSAggregator` are interchangeable,
 so two runs with and without encryption differ by nothing else.
+
+## Independent testbed
+
+External validation of C2 on traffic the authors generated independently of WUSTL. A Docker container **captures real
+UDP network traffic** — sensors → a man-in-the-middle gateway → a server on a loopback interface, sniffed with scapy —
+under four controlled conditions. The biometrics carried inside the packets come from a documented **simulator**
+(`testbed/vitals.py`); they are labelled simulated and never presented as clinical data.
+
+```bash
+cd testbed && ./reproduce.sh      # needs Docker: capture 3 seeds -> extract -> experiments -> report
+```
+
+Conditions: **A** benign · **B** biometric falsification only · **C** network-timing perturbation (MITM analog) · **D**
+both. The result mirrors the manuscript's thesis: with network/temporal features the detector catches the
+network-perturbation conditions C/D (NET-temporal RF recall 0.85/0.83) but is near-blind to biometric-only
+falsification B (recall ≈ 0.01–0.07), while biometric features are the mirror image (recall on C = 0.00). Temporal
+enrichment lifts RF recall@1%FPR from 0.49 to 0.63 on this independent traffic, replicating C2. FedAvg is feasible
+(ROC-AUC 0.823 vs 0.844 centralised). Because real packet timing is OS-scheduled, runs are statistically equivalent,
+not bit-identical; results carry 95% CIs. Full numbers and design: [`testbed/README.md`](testbed/README.md),
+[`testbed/results/RESULTS.md`](testbed/results/RESULTS.md).
 
 ## Fidelity
 

@@ -1,0 +1,71 @@
+cff-version: 1.2.0
+message: "If you use this software or its results, please cite the journal manuscript below."
+title: "Temporal Flow Features for Federated Detection of MITM Spoofing in the IoMT (reference implementation)"
+type: software
+version: 1.0.0
+repository-code: "https://github.com/Douhab-Illies/Publication-FL-HE"
+authors:
+  - family-names: Douhab
+    given-names: Illies
+    affiliation: "Université Paris Cité, Paris, France"
+  - family-names: Salem
+    given-names: Osman
+    affiliation: "Université Paris Cité, Paris, France"
+  - family-names: Mehaoua
+    given-names: Ahmed
+    affiliation: "Université Paris Cité and Borelli CNRS UMR 9010, Paris, France; Dongguan University of Technology, DGUT, China"
+keywords:
+  - Internet of Medical Things
+  - intrusion detection
+  - federated learning
+  - homomorphic encryption
+  - man-in-the-middle spoofing
+  - temporal flow features
+preferred-citation:
+  type: article
+  title: "Beyond the Recall Ceiling: Temporal Flow Features for Federated Detection of Man-in-the-Middle Spoofing in the Internet of Medical Things"
+  authors:
+    - family-names: Douhab
+      given-names: Illies
+    - family-names: Salem
+      given-names: Osman
+    - family-names: Mehaoua
+      given-names: Ahmed
+  journal: "IEEE Internet of Things Journal"
+  year: 2026
+  notes: "Under review (preprint). This repository also reproduces the authors' earlier conference study presented at IEEE HealthCom 2026 (not published); see README for the distinction between the two."
+references:
+  - type: conference-paper
+    title: "Federated Learning with Homomorphic Encryption for IoMT Anomaly Detection"
+    authors:
+      - family-names: Nabti
+        given-names: Paul
+      - family-names: Douhab
+        given-names: Illies
+      - family-names: Salem
+        given-names: Osman
+      - family-names: Mehaoua
+        given-names: Ahmed
+    conference:
+      name: "IEEE International Conference on E-health Networking, Application & Services (HealthCom)"
+    year: 2026
+    notes: "Presented, not published. The prior work this manuscript builds on and revises."
+  - type: article
+    title: "Intrusion Detection System for Healthcare Systems Using Medical and Network Data: A Comparison Study"
+    authors:
+      - family-names: Hady
+        given-names: Anar A.
+      - family-names: Ghubaish
+        given-names: Ali
+      - family-names: Salman
+        given-names: Tara
+      - family-names: Unal
+        given-names: Devrim
+      - family-names: Jain
+        given-names: Raj
+    journal: "IEEE Access"
+    volume: 8
+    start: 106576
+    end: 106584
+    year: 2020
+    notes: "Source of the WUSTL-EHMS-2020 dataset."
