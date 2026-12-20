@@ -49,8 +49,8 @@ logistic regression, random forest and multilayer perceptron, and recall at a st
 doubles (to 0.27--0.42, though most spoofing flows still escape at that budget). Ablations locate the signal in the
 network temporal dynamics, not the biometric values. The gain is statistically significant across five seeds and
 survives a leakage-free episode split with per-partition features, a nested selection, severe non-IID clients,
-decentralized preprocessing and CKKS, and transfers to an independent, clearly-labelled synthetic MITM scenario.
-Encrypted aggregation is made bit-for-bit reproducible by fixed-point rounding. A public implementation reproduces every
+decentralized preprocessing and CKKS, and transfers to an independent testbed that captures real traffic under a
+controlled MITM. Encrypted aggregation is made bit-for-bit reproducible by fixed-point rounding. A public implementation reproduces every
 result.
 \end{abstract}
 
@@ -100,7 +100,7 @@ This paper shows that explanation is incorrect and addresses the underlying prob
     than double recall at a 1\% false-positive budget. The improvement is driven by temporal \emph{information}, not model
     capacity: a linear classifier gains as much as the MLP, and tuned deep sequence models do not catch it. It holds
     under a leakage-free split, a bias-free nested selection, five random seeds, severe non-IID clients, decentralized
-    preprocessing and CKKS, and transfers to an independent synthetic scenario.
+    preprocessing and CKKS, and transfers to an independent testbed that captures real traffic under a controlled MITM.
   \item \textbf{An honest protocol (C3).} We audit two leakage sources the dataset ships with and show that the
     evaluation split---not the model---decides the headline: moving from a random to an episode-grouped split costs the
     MLP 0.19 ROC-AUC, while the histogram-based random forest loses 0.01. Two further real IoMT networks serve as controls.
@@ -517,21 +517,34 @@ of a CKKS ciphertext, so its communication is far less efficient (payload inflat
 \resizebox{\columnwidth}{!}{\input{tables/c11_opcost}}
 \end{table}
 
-\subsection{Independent synthetic validation}\label{sec:c12}
-No public dataset pairs network flows with patient biometrics under a comparable stealthy MITM spoofing attack, so to
-test whether the \emph{mechanism} transfers to a different data-generating process we build a transparent, seeded
-synthetic scenario: the real WUSTL normal flows carry synthetic man-in-the-middle bursts that regularize the inter-packet
-timing (each flow stays within the normal range; only the short-window dynamics shift), with the biometrics left
-untouched---matching the relay behaviour of the real spoofing class---and $10.5\%$ attack flows. The generator is fixed before any detection is measured. Table~\ref{tab:synthetic} shows the temporal features again
-lift spoofing ROC-AUC sharply (Fed.\ LR $0.64\!\to\!0.89$, Fed.\ MLP $0.71\!\to\!0.91$) on this independently generated
-data, supporting the mechanism rather than the exact numbers. This is clearly-labelled synthetic data, never presented as a
-real measurement.
+\subsection{Independent testbed validation}\label{sec:c12}
+Perturbing one dataset's flows is a weak external check, so we built an independent IoMT testbed that
+\emph{generates real captured network traffic}: simulated patient sensors stream biometric readings over UDP
+to a gateway and collector, a man-in-the-middle gateway mounts controlled attacks, and a packet sniffer
+records the monitored link (full description and reproduction code in the repository). Four conditions cross
+the two attack axes---\emph{B} falsifies the biometric payload only, \emph{C} perturbs the network timing
+only (the MITM analog), \emph{D} both, \emph{A} benign---so we can ask directly what the flow detector keys
+on. Evaluation is leakage-free with GroupKFold over \emph{patient sessions}, three capture seeds and three
+model seeds, at a fixed $1\%$ false-positive operating point (30 sessions, 111 attack episodes; the
+biometrics are simulated and never presented as clinical).
+
+Table~\ref{tab:testbed} is decisive for the reframing. Network and temporal features detect the
+network-perturbation conditions C and D (random-forest recall $0.85/0.83$) but are nearly blind to
+biometric-only falsification B (recall $0.07$, and $0.01$ for logistic regression); biometric features are
+the mirror image, with recall exactly $0.00$ on the network-only condition C. The temporal enrichment again
+lifts the network axis---random-forest recall@1\%FPR $0.49\!\to\!0.63$ and recall on C $0.68\!\to\!0.85$---on
+traffic from an entirely different process, and federated LR reaches ROC-AUC $0.823$ versus $0.844$
+centralized over 30 session-clients. The detector thus recovers the \emph{network-layer MITM signature},
+not biometric content, exactly as the WUSTL analysis predicts; covering biometric falsification too requires
+the biometric features (set ALL).
 
 \begin{table}[!t]
 \centering
-\caption{Synthetic independent-validation scenario, base vs.\ enriched spoofing ROC-AUC (five-fold leakage-free).}
-\label{tab:synthetic}
-\resizebox{\columnwidth}{!}{\input{tables/c12_synthetic}}
+\caption{Independent testbed (random forest, $1\%$ FPR): network/temporal features detect the
+network-perturbation conditions C/D but not biometric-only falsification B; biometric features are blind to
+the network-only condition C. B biometric only, C network only (MITM analog), D both.}
+\label{tab:testbed}
+\resizebox{\columnwidth}{!}{\input{tables/testbed_validation}}
 \end{table}
 
 \section{Discussion}
@@ -554,13 +567,16 @@ false-alarm rate, and at hospital traffic volumes a 1\% per-flow false-positive 
 load, so the method is a detection aid, not a safety guarantee. \emph{(iii) External validity.} Our main
 result rests on one single-session dataset, so the temporal features may partly fit scenario-specific behaviour. The
 five-fold leakage-free protocol with per-partition features, the nested selection and the five-seed repetition guard
-against the most obvious forms of this, and the synthetic scenario (Section~\ref{sec:c12}) shows the mechanism transfers to a different
-data-generating process---but synthetic data is not a real second measurement. A systematic search found no public
+against the most obvious forms of this, and our independent testbed (Section~\ref{sec:c12})---which generates real
+captured traffic under a controlled MITM and separates the network and biometric attack axes---confirms that the
+mechanism, and the network-versus-biometric reading of it, transfer to an entirely different data-generating process.
+That testbed is still an emulation: its biometrics are simulated and its components co-located, so it is not a real
+clinical second measurement. A systematic search found no public
 benchmark that, like WUSTL-EHMS-2020, pairs network flows with biometrics under a comparable stealthy MITM spoofing attack: existing
 alternatives are either availability-attack flow benchmarks (used here only as a control) or raw-waveform integrity
-benchmarks of a different modality~\cite{secalarmbench2026}. A real second dataset---ideally by porting the method to such
-waveform benchmarks, or by collecting a flow-level one---remains the main item of future work and a standing gap in the
-field.
+benchmarks of a different modality~\cite{secalarmbench2026}. A real second measurement---by collecting a flow-level
+clinical dataset, or porting the method to such waveform benchmarks---remains the main item of future work and a
+standing gap in the field.
 
 \section{Conclusion}
 The recall ceiling of federated IoMT intrusion detectors on WUSTL-EHMS-2020 is not a law of class imbalance or model
@@ -568,8 +584,8 @@ capacity; it is the average of a trivial attack and a stealthy one. Causal tempo
 one---MITM spoofing---lifting its ROC-AUC to 0.86--0.93 across linear and non-linear federated models, and the
 gain is statistically significant across five seeds and holds under a leakage-free evaluation with per-partition features,
 a bias-free nested selection, severe client heterogeneity, decentralized preprocessing and CKKS encryption, and it transfers
-to an independent synthetic scenario. Ablation shows it comes from the temporal dynamics of the network flows rather than the
-biometric values.
+to an independent testbed that captures real traffic under a controlled man-in-the-middle. Ablation, and the testbed's
+four-condition design, show the gain comes from the temporal dynamics of the network flows rather than the biometric values.
 Together with an honest evaluation protocol and reproducible encrypted aggregation, this moves a patient-safety-critical
 attack from almost undetectable toward detectable within a federated pipeline that keeps raw data on the client---while,
 as the limitations make clear, both the residual detection gap and the partially centralized preprocessing remain to be
@@ -578,9 +594,10 @@ closed.
 \section*{Reproducibility}
 Every table and the figure are produced by a public implementation available at
 \url{https://github.com/Douhab-Illies/Publication-FL-HE}: \texttt{flhe contrib} writes the CSVs under
-\texttt{results/contributions/}, and \texttt{paper/make\_tables.py} turns them into the tables of this paper. The exact
-dataset version and preprocessing, the five-fold leakage-free splits, and the CKKS parameters are all fixed by seed in
-that repository.
+\texttt{results/contributions/}, and \texttt{paper/make\_tables.py} turns them into the tables of this paper. The
+independent testbed of Section~\ref{sec:c12} is rebuilt end-to-end by \texttt{testbed/reproduce.sh}---Docker capture of
+real traffic, feature extraction and experiments in one command. The exact dataset version and preprocessing, the
+five-fold leakage-free splits, and the CKKS parameters are all fixed by seed in that repository.
 
 \section*{Acknowledgment}
 \textcolor{gray}{[To be completed: funding and any acknowledgments. Confirm co-author agreement before submission.]}

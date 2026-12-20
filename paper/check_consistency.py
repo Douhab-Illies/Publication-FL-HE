@@ -83,6 +83,29 @@ if (P / "c11_opcost.csv").exists():
     claim("C11 MLP payload inflation ~11.3x (main.tex)",
           round(float(op.loc["Payload inflation (x)", "MLP (enriched)"]), 1), 11.3, tol=0.1)
 
+# ---- Testbed (sec:c12): independent validation numbers quoted in main.tex / main-fr.tex ----------
+T = Path(__file__).resolve().parents[1] / "testbed" / "results"
+if (T / "exp2_testbed.csv").exists():
+    tb = pd.read_csv(T / "exp2_testbed.csv").set_index(["feature_set", "model"])
+    nt_rf, nb_rf = tb.loc[("NET-temporal", "RF")], tb.loc[("NET-base", "RF")]
+    claim("Testbed NET-temporal RF recall_C/D (main.tex 0.85/0.83)",
+          (round(float(nt_rf["recall_C"]), 2), round(float(nt_rf["recall_D"]), 2)), (0.85, 0.83), tol=0.0)
+    claim("Testbed NET-temporal RF recall_B ~0.07 (main.tex)", round(float(nt_rf["recall_B"]), 2), 0.07, tol=0.0)
+    claim("Testbed NET-temporal LR recall_B ~0.01 (main.tex)",
+          round(float(tb.loc[("NET-temporal", "LR"), "recall_B"]), 2), 0.01, tol=0.0)
+    claim("Testbed biometric-only recall_C == 0.00 for every model (main.tex)",
+          bool((tb.xs("BIO", level="feature_set")["recall_C"].round(2) == 0.0).all()), True, exact=True)
+    claim("Testbed temporal lift RF recall@1%FPR 0.49->0.63 (main.tex)",
+          (round(float(nb_rf["recall_at_1pct_fpr"]), 2), round(float(nt_rf["recall_at_1pct_fpr"]), 2)),
+          (0.49, 0.63), tol=0.0)
+    claim("Testbed temporal lift RF recall_C 0.68->0.85 (main.tex)",
+          (round(float(nb_rf["recall_C"]), 2), round(float(nt_rf["recall_C"]), 2)), (0.68, 0.85), tol=0.0)
+if (T / "exp2_fedavg.json").exists():
+    import json
+    fed = json.loads((T / "exp2_fedavg.json").read_text())
+    claim("Testbed FedAvg LR 0.823 vs centralised 0.844 (main.tex)",
+          (round(fed["fedavg_roc_auc"], 3), round(fed["centralised_roc_auc"], 3)), (0.823, 0.844), tol=0.0)
+
 # ---- report --------------------------------------------------------------------------------------
 print("\n".join(OK))
 if FAILURES:
